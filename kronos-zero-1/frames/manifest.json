@@ -1,0 +1,31 @@
+{
+  "ready": true,
+  "version": "1.0.0",
+  "generatedAt": "2026-11-28T19:34:37.406Z",
+  "desktopCount": 108,
+  "mobileCount": 60,
+  "desktopBytes": 4909862,
+  "mobileBytes": 1049542,
+  "posterBytes": 29666,
+  "fps": 7.05,
+  "durationSec": 15.317,
+  "aspect": "16:9",
+  "pad": 4,
+  "poster": "poster.webp",
+  "desktop": {
+    "dir": "desktop",
+    "width": 1280,
+    "height": 720,
+    "quality": 52,
+    "prefix": "f-",
+    "ext": ".webp"
+  },
+  "mobile": {
+    "dir": "mobile",
+    "width": 720,
+    "height": 405,
+    "quality": 48,
+    "prefix": "f-",
+    "ext": ".webp"
+  }
+}
