@@ -469,7 +469,7 @@
         if (!target) return;
         event.preventDefault();
         if (engine) {
-          engine.scrollTo(target, { offset: -68, duration: 1.05 });
+          engine.scrollTo(target, { offset: -68, duration: 0.9 });
         } else {
           target.scrollIntoView({ behavior: 'smooth' });
         }
@@ -503,16 +503,23 @@
           {
             opacity: 1,
             y: 0,
-            duration: 0.72,
-            stagger: 0.1,
+            duration: 0.55,
+            stagger: 0.07,
             ease: 'power3.out',
+            onComplete: () => {
+              window.gsap.set(pillars, { clearProps: 'opacity,transform' });
+            },
             scrollTrigger: {
               trigger: '#pillars-grid',
-              start: 'top 82%',
+              start: 'top 92%',
               once: true,
+              fastScrollEnd: true,
             },
           }
         );
+        window.addEventListener('load', () => {
+          if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+        });
       } else if ('IntersectionObserver' in window) {
         pillars.forEach((el) => el.classList.add('will-reveal'));
         const observer = new IntersectionObserver(
@@ -552,7 +559,36 @@
     const confirmEdition = document.getElementById('confirm-edition');
     const confirmFinish = document.getElementById('confirm-finish');
 
+    const FOCUSABLE_SELECTOR =
+      'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
     let lastFocused = null;
+
+    function getBackgroundElements() {
+      return Array.from(document.body.children).filter(
+        (el) => el !== modal && el.tagName !== 'SCRIPT'
+      );
+    }
+
+    function setBackgroundInert(isInert) {
+      getBackgroundElements().forEach((el) => {
+        if ('inert' in el) {
+          el.inert = isInert;
+        }
+        if (isInert) {
+          el.setAttribute('aria-hidden', 'true');
+        } else {
+          el.removeAttribute('aria-hidden');
+        }
+      });
+    }
+
+    function getModalFocusables() {
+      if (!modal) return [];
+      return Array.from(modal.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+        (el) => !el.closest('[hidden]') && el.getClientRects().length > 0
+      );
+    }
 
     function openModal() {
       if (!modal) return;
@@ -562,8 +598,10 @@
       if (errorEl) errorEl.hidden = true;
       modal.hidden = false;
       document.body.classList.add('modal-open');
-      if (inputName) {
-        setTimeout(() => inputName.focus(), 40);
+      setBackgroundInert(true);
+      const firstTarget = inputEdition || modalClose;
+      if (firstTarget && typeof firstTarget.focus === 'function') {
+        firstTarget.focus();
       }
     }
 
@@ -571,6 +609,7 @@
       if (!modal || modal.hidden) return;
       modal.hidden = true;
       document.body.classList.remove('modal-open');
+      setBackgroundInert(false);
       if (lastFocused && typeof lastFocused.focus === 'function') {
         lastFocused.focus();
       }
@@ -590,8 +629,33 @@
     }
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && modal && !modal.hidden) {
+      if (!modal || modal.hidden) return;
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
         closeModal();
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const focusables = getModalFocusables();
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey) {
+          if (active === first || !modal.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !modal.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     });
 
@@ -634,6 +698,9 @@
         if (formView) formView.hidden = true;
         if (confirmView) confirmView.hidden = false;
         form.reset();
+        if (confirmDone && typeof confirmDone.focus === 'function') {
+          confirmDone.focus();
+        }
       });
     }
   }

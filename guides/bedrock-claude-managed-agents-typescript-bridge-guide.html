@@ -7,6 +7,8 @@
   <meta name="description" content="Production TypeScript guide to Amazon Bedrock Claude Managed Agents (@anthropic-ai/bedrock-sdk@1.2.0): solving HTTP 400 on web_fetch/web_search, replacing the missing .toolRunner() with AsyncLocalStorage reentrancy-safe semaphores, 503 StorageNotReadyError backoff, SSRF IPv6 SIIT/NAT64 defense, and IAM ABAC least-privilege." />
   <meta name="theme-color" content="#06080E" />
   <meta name="agent:endpoint" content="https://edge-web-intel-api.danlopes18.workers.dev/v1/agent-search" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="canonical" href="https://danlopes18-ctrl.github.io/guides/bedrock-claude-managed-agents-typescript-bridge-guide.html" />
   <link rel="search" href="/llms.txt" title="Daniel Lopes AI DevTools LLMs Index" />
 
@@ -46,12 +48,13 @@
 
   <style>
     :root {
+      color-scheme: dark;
       --bg: #06080E;
       --bg-elev: #0C101A;
       --border: rgba(255, 255, 255, 0.09);
       --text: #F8FAFC;
       --text-muted: #94A3B8;
-      --text-dim: #64748B;
+      --text-dim: #94A3B8;
       --green: #34D399;
       --cyan: #38BDF8;
       --amber: #FBBF24;
@@ -60,7 +63,7 @@
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+    html { background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; scroll-behavior: smooth; }
     body {
       background:
         radial-gradient(900px 520px at 80% -5%, rgba(251, 191, 36, 0.12), transparent 62%),
@@ -72,78 +75,167 @@
     }
     a { color: var(--green); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+    .skip-link {
+      position: fixed; top: -120px; left: 16px; z-index: 120;
+      padding: 10px 16px; border-radius: 9px;
+      background: var(--green); color: #04130D;
+      font-weight: 800; font-size: 13.5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: top .18s ease;
+    }
+    .skip-link:focus { top: 14px; text-decoration: none; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
     .mono { font-family: var(--mono); }
     .nav {
       position: sticky; top: 0; z-index: 40;
-      background: rgba(6, 8, 14, 0.84);
-      backdrop-filter: blur(14px);
+      background: rgba(6, 8, 14, 0.88);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
     .nav-in {
-      max-width: 960px; margin: 0 auto; padding: 14px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      max-width: 960px; margin: 0 auto; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; color: #FFF; font-weight: 700; font-size: 15px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #FFF; font-weight: 700; font-size: 15px; min-width: 0; }
     .brand:hover { text-decoration: none; }
-    .brand img { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); }
-    .nav-links { display: flex; gap: 18px; font-size: 13.5px; }
-    .nav-links a { color: var(--text-muted); }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); flex-shrink: 0; }
+    .brand-sub { color: var(--text-muted); font-weight: 600; }
+    .nav-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13.5px; }
+    .nav-links a { color: var(--text-muted); padding: 4px 2px; }
     .nav-links a:hover { color: #FFF; text-decoration: none; }
+    .nav-cta {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 7px 13px; border-radius: 9px;
+      background: linear-gradient(135deg, #10B981, #34D399); color: #04130D;
+      font-weight: 800; font-size: 12.5px; white-space: nowrap;
+      transition: transform .15s ease;
+    }
+    .nav-cta:hover { transform: translateY(-1px); text-decoration: none; }
+    .mobile-nav {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .mobile-nav::-webkit-scrollbar { display: none; }
+    .mobile-nav a {
+      flex-shrink: 0;
+      display: inline-flex; align-items: center;
+      min-height: 30px; padding: 4px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; color: #CBD5E1;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.11);
+      white-space: nowrap;
+    }
+    .mobile-nav a:hover { color: #FFF; text-decoration: none; border-color: rgba(52,211,153,0.45); }
 
-    .article-wrap { max-width: 860px; margin: 0 auto; padding: 48px 24px 84px; }
-    .crumb { font-size: 13px; color: var(--text-dim); margin-bottom: 18px; }
-    .crumb a { color: var(--text-muted); }
+    .article-wrap { max-width: 860px; margin: 0 auto; padding: 48px 24px 84px; min-width: 0; }
+    .crumb { font-size: 13px; color: var(--text-dim); margin-bottom: 18px; overflow-wrap: break-word; }
+    .crumb a { color: var(--text-muted); padding: 4px 0; display: inline-block; }
     .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; gap: 8px; max-width: 100%; flex-wrap: wrap;
       font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
       padding: 4px 10px; border-radius: 999px; margin-bottom: 16px;
       background: rgba(251,191,36,0.13); color: var(--amber); border: 1px solid rgba(251,191,36,0.36);
     }
     h1 {
       font-size: clamp(30px, 4.2vw, 43px); font-weight: 850; line-height: 1.12;
-      letter-spacing: -0.028em; margin-bottom: 18px; color: #FFF;
+      letter-spacing: -0.028em; margin-bottom: 18px; color: #FFF; overflow-wrap: break-word;
     }
     .meta {
-      display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; color: var(--text-dim);
+      display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 13.5px; color: var(--text-dim);
       padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 30px;
     }
     .hero-img {
-      width: 100%; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);
+      width: 100%; height: auto; aspect-ratio: 16 / 9;
+      border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);
       margin-bottom: 28px; box-shadow: 0 20px 48px rgba(0,0,0,0.5); display: block;
     }
-    .lead { font-size: 18px; color: #CBD5E1; margin-bottom: 26px; }
+    .lead { font-size: 18px; color: #CBD5E1; margin-bottom: 22px; overflow-wrap: break-word; }
+    .toc-box {
+      margin: 0 0 28px; padding: 16px 18px; border-radius: 14px;
+      background: var(--bg-elev); border: 1px solid var(--border);
+    }
+    .toc-title {
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--green); margin-bottom: 10px;
+    }
+    .toc-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toc-links a {
+      font-size: 12.5px; font-weight: 600; color: #CBD5E1;
+      padding: 5px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+    }
+    .toc-links a:hover { color: #FFF; border-color: rgba(52,211,153,0.45); text-decoration: none; }
+
     h2 {
       font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #FFF;
       margin: 42px 0 14px; padding-top: 10px; border-top: 1px solid var(--border);
+      overflow-wrap: break-word; scroll-margin-top: 96px;
     }
-    h3 { font-size: 18px; font-weight: 700; color: #E2E8F0; margin: 24px 0 10px; }
-    p { margin-bottom: 16px; color: #CBD5E1; font-size: 16px; }
+    h3 { font-size: 18px; font-weight: 700; color: #E2E8F0; margin: 24px 0 10px; overflow-wrap: break-word; }
+    p { margin-bottom: 16px; color: #CBD5E1; font-size: 16px; overflow-wrap: break-word; }
     ul, ol { margin: 0 0 18px 22px; color: #CBD5E1; }
-    li { margin-bottom: 8px; }
+    li { margin-bottom: 8px; overflow-wrap: break-word; }
     blockquote {
       margin: 18px 0 22px; padding: 14px 18px;
       background: rgba(251, 191, 36, 0.06);
       border-left: 3px solid var(--amber);
       border-radius: 0 10px 10px 0;
-      color: #E2E8F0; font-size: 15px;
+      color: #E2E8F0; font-size: 15px; overflow-wrap: break-word;
     }
     code {
       font-family: var(--mono); font-size: 0.88em;
       background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 6px; color: #E2E8F0;
+      overflow-wrap: anywhere; word-break: break-word;
     }
+    .code-block { position: relative; margin: 16px 0 22px; max-width: 100%; }
     pre {
       background: #0A0E17; border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 14px; padding: 18px 20px; overflow-x: auto; margin: 16px 0 22px;
+      border-radius: 14px; padding: 40px 20px 18px; overflow-x: auto; margin: 16px 0 22px;
       font-family: var(--mono); font-size: 13px; line-height: 1.6; color: #E2E8F0;
+      max-width: 100%;
     }
-    pre code { background: none; padding: 0; font-size: inherit; }
+    .code-block pre { margin: 0; }
+    pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; word-break: normal; }
+    .pre-copy-btn {
+      position: absolute; top: 10px; right: 10px; z-index: 2;
+      font-family: var(--sans); font-size: 11.5px; font-weight: 700;
+      min-height: 28px; padding: 4px 10px; border-radius: 7px; cursor: pointer;
+      background: rgba(15, 23, 42, 0.92); color: #F8FAFC;
+      border: 1px solid rgba(255,255,255,0.18);
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .pre-copy-btn:hover { background: rgba(52, 211, 153, 0.18); border-color: rgba(52, 211, 153, 0.55); }
 
-    .table-wrap { overflow-x: auto; margin: 20px 0 26px; border-radius: 12px; border: 1px solid var(--border); }
-    table {
-      width: 100%; border-collapse: collapse; font-size: 14.5px;
-      background: var(--bg-elev); min-width: 580px;
+    .table-hint {
+      display: none;
+      margin: 20px 0 6px;
+      font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--green);
+      text-align: right;
     }
-    th, td { padding: 13px 15px; text-align: left; border-bottom: 1px solid var(--border); }
+    .table-wrap {
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      margin: 20px 0 26px; border-radius: 12px; border: 1px solid var(--border);
+      max-width: 100%;
+    }
+    table {
+      width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px;
+      background: var(--bg-elev);
+    }
+    th, td {
+      padding: 13px 14px; text-align: left; vertical-align: top;
+      border-bottom: 1px solid var(--border);
+      word-wrap: break-word; overflow-wrap: break-word;
+    }
+    th code, td code { overflow-wrap: anywhere; word-break: break-word; }
     th { background: rgba(255,255,255,0.03); color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
     tr:last-child td { border-bottom: none; }
     .yes { color: var(--green); font-weight: 700; }
@@ -168,28 +260,56 @@
 
     footer {
       border-top: 1px solid var(--border); padding: 28px 24px; text-align: center;
-      color: var(--text-dim); font-size: 13.5px;
+      color: var(--text-dim); font-size: 13.5px; line-height: 2;
     }
-    @media (max-width: 640px) { .nav-links { display: none; } .article-wrap { padding: 30px 16px 60px; } }
+    footer a { padding: 4px 2px; display: inline-block; }
+
+    @media (max-width: 767px) {
+      .table-hint { display: block; }
+      .table-wrap { margin-top: 0; }
+      table { table-layout: auto; min-width: 660px; }
+    }
+    @media (max-width: 720px) {
+      .nav-in { padding: 10px 16px; }
+      .nav-links { display: none; }
+      .brand-sub { display: none; }
+      .mobile-nav { display: flex; }
+      h2 { scroll-margin-top: 118px; }
+      .article-wrap { padding: 28px 16px 60px; }
+      .eyebrow { border-radius: 12px; font-size: 11px; }
+      .btn-row .btn { width: 100%; text-align: center; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <header class="nav">
     <div class="nav-in">
       <a class="brand" href="../index.html">
-        <img src="../assets/avatar.jpg" alt="Daniel Lopes" />
-        <span>Daniel Lopes · AI DevTools</span>
+        <img src="../assets/avatar.jpg" alt="Daniel Lopes" width="30" height="30" />
+        <span>Daniel Lopes <span class="brand-sub">· AI DevTools</span></span>
       </a>
-      <nav class="nav-links">
-        <a href="../index.html#suites">Pro Kits</a>
-        <a href="../index.html#edge-api">Live API</a>
-        <a href="../index.html#actors">Apify</a>
-        <a href="https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit" target="_blank" rel="noopener">Bedrock Kit ($49)</a>
-      </nav>
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../index.html#suites">Pro Kits</a>
+          <a href="../index.html#edge-api">Live API</a>
+          <a href="../index.html#actors">Apify</a>
+        </nav>
+        <a class="nav-cta" href="https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit" target="_blank" rel="noopener">Bedrock Kit · $49</a>
+      </div>
     </div>
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a href="../index.html">Storefront</a>
+      <a href="../index.html#suites">Pro Kits</a>
+      <a href="../index.html#edge-api">Live API</a>
+      <a href="../index.html#actors">Apify</a>
+      <a href="#sec-1">SDK Diff Table</a>
+      <a href="#sec-7">Get Kit ($49)</a>
+    </nav>
   </header>
 
-  <main class="article-wrap">
+  <main id="main-content" class="article-wrap">
     <div class="crumb"><a href="../index.html">Storefront</a> / <a href="../index.html#guides">Guides</a> / Bedrock Claude Managed Agents TypeScript Bridge</div>
     <div class="eyebrow">Amazon Bedrock · @anthropic-ai/bedrock-sdk@1.2.0 · TypeScript Architecture</div>
     <h1>Fixing Amazon Bedrock Claude Managed Agents' Web &amp; ToolRunner Gaps in TypeScript</h1>
@@ -200,11 +320,24 @@
       <span>Amazon Bedrock · Node.js 22+ · AsyncLocalStorage · SSRF IPv6 · IAM ABAC</span>
     </div>
 
-    <img class="hero-img" src="../assets/card_bedrock_managed_agents_kit.png" alt="Bedrock Claude Managed Agents TypeScript Bridge runtime pipeline with reentrancy-safe semaphores, SSRF IPv6 defense, 503 backoff, and 15 web tools" />
+    <img class="hero-img" src="../assets/card_bedrock_managed_agents_kit.png" alt="Bedrock Claude Managed Agents TypeScript Bridge runtime pipeline with reentrancy-safe semaphores, SSRF IPv6 defense, 503 backoff, and 15 web tools" width="1280" height="720" />
 
     <p class="lead">If you installed <code>@anthropic-ai/bedrock-sdk@1.2.0</code> to run <strong>Claude Managed Agents on Amazon Bedrock</strong>, you likely hit two hard walls on Day 1: Amazon Bedrock rejects native <code>web_fetch</code> and <code>web_search</code> with <strong>HTTP 400</strong> (even when <code>enabled: false</code>), and <code>BedrockEvents</code> does not ship a <code>.toolRunner()</code> helper yet. This guide walks through the exact SDK source diff and the hardened TypeScript architecture we built to solve both gaps safely in production.</p>
 
-    <h2>1. The SDK Source Diff: First-Party <code>@anthropic-ai/sdk@1.16.0</code> vs <code>@anthropic-ai/bedrock-sdk@1.2.0</code></h2>
+    <nav class="toc-box" aria-label="Guide sections">
+      <div class="toc-title">On this page</div>
+      <div class="toc-links">
+        <a href="#sec-1">1. SDK Source Diff</a>
+        <a href="#sec-2">2. HTTP 400 Web Gap</a>
+        <a href="#sec-3">3. SessionToolBridge</a>
+        <a href="#sec-4">4. AsyncLocalStorage Semaphores</a>
+        <a href="#sec-5">5. 503, SSRF IPv6 &amp; IAM ABAC</a>
+        <a href="#sec-6">6. $0.00 SSE Contract Tests</a>
+        <a href="#sec-7">7. Free MIT vs PRO ($49)</a>
+      </div>
+    </nav>
+
+    <h2 id="sec-1">1. The SDK Source Diff: First-Party <code>@anthropic-ai/sdk@1.16.0</code> vs <code>@anthropic-ai/bedrock-sdk@1.2.0</code></h2>
     <p>Inspecting <code>@anthropic-ai/bedrock-sdk/client.d.ts</code> reveals why copy-pasting first-party Anthropic Managed Agents tutorials breaks immediately on AWS. Inside <code>AnthropicBedrock</code>, the beta namespace is explicitly overridden with Bedrock-specific resource classes:</p>
 
 <pre><code>// From @anthropic-ai/bedrock-sdk@1.2.0 (client.d.ts)
@@ -215,8 +348,15 @@ type BetaResource =
 
     <p>Because <code>Bedrock</code> shadows the first-party beta resources, <code>client.beta.agents</code> resolves to <code>BedrockAgents</code>, <code>client.beta.sessions</code> resolves to <code>BedrockSessions</code>, and <code>client.beta.sessions.events</code> resolves to <code>BedrockEvents</code>. That introduces six concrete wire differences you must design around from the start:</p>
 
+    <div class="table-hint" aria-hidden="true">← Swipe table horizontally to compare all 4 columns →</div>
     <div class="table-wrap">
       <table>
+        <colgroup>
+          <col style="width: 19%;" />
+          <col style="width: 25%;" />
+          <col style="width: 27%;" />
+          <col style="width: 29%;" />
+        </colgroup>
         <thead>
           <tr>
             <th>Capability</th>
@@ -266,7 +406,7 @@ type BetaResource =
       </table>
     </div>
 
-    <h2>2. Gap #1 — Why <code>web_fetch</code> and <code>web_search</code> Return HTTP 400 on Bedrock</h2>
+    <h2 id="sec-2">2. Gap #1 — Why <code>web_fetch</code> and <code>web_search</code> Return HTTP 400 on Bedrock</h2>
     <p>Many teams hit an opaque <code>400 Bad Request</code> on their very first <code>bedrock.beta.agents.create()</code> call because they carried over a defensive config explicitly setting <code>web_fetch: { enabled: false }</code>. The official TypeScript declaration in <code>@anthropic-ai/sdk/resources/beta/bedrock/agents/agents.d.ts</code> documents the exact server contract:</p>
 
     <blockquote>
@@ -282,7 +422,7 @@ type BetaResource =
       <li><strong>Managed MCP via Amazon Bedrock AgentCore Gateway (<code>aws_agentcore_gateway</code>):</strong> Import an OpenAPI 3.1 target specification into AgentCore Gateway and attach <code>{ type: 'aws_agentcore_gateway', name, gateway_arn }</code> plus an <code>mcp_toolset</code> to the agent — offloading tool auth and execution to AWS while keeping the same REST endpoints.</li>
     </ol>
 
-    <h2>3. Gap #2 — Building <code>BedrockSessionToolBridge</code> to Replace the Missing <code>.toolRunner()</code></h2>
+    <h2 id="sec-3">3. Gap #2 — Building <code>BedrockSessionToolBridge</code> to Replace the Missing <code>.toolRunner()</code></h2>
     <p>In <code>@anthropic-ai/bedrock-sdk@1.2.0</code>, <code>BedrockEvents</code> exposes only <code>list()</code>, <code>send()</code>, and <code>stream()</code>. To run custom tools reliably across single-agent and multi-agent coordinator sessions, your bridge must manage five invariants simultaneously:</p>
     <ul>
       <li><strong>Deduplication by <code>event.id</code>:</strong> Child coordinator thread events can surface across reconnects or streams; tracking <code>seenToolUseIds</code> prevents double-executing paid tools.</li>
@@ -332,7 +472,7 @@ for await (const event of stream) {
   }
 }</code></pre>
 
-    <h2>4. Preventing Deadlocks &amp; Thundering Herds in Multi-Agent Coordinators (<code>AsyncLocalStorage</code> Semaphores)</h2>
+    <h2 id="sec-4">4. Preventing Deadlocks &amp; Thundering Herds in Multi-Agent Coordinators (<code>AsyncLocalStorage</code> Semaphores)</h2>
     <p>Bedrock Managed Agents natively support <code>multiagent: { type: 'coordinator', agents: [...] }</code> topologies that spawn up to 20 specialist sub-threads. Without concurrency control, a coordinator can fire 15 parallel custom tool calls in one burst — tripping upstream API rate limits or burning paid credits.</p>
 
     <p>During our OWASP ASVS security review, we caught two subtle concurrency bugs that bite almost every hand-rolled TypeScript semaphore:</p>
@@ -396,7 +536,7 @@ export class AsyncSemaphore {
 
     <p>Pair this with a shared fail-closed <code>PaidToolCallBudget</code> (<code>MAX_PAID_TOOL_CALLS_PER_SESSION=25</code> by default in <code>fromEnv()</code>, opt-out only via explicit <code>budget: null</code>). Always call <code>budget.consume()</code> <strong>inside</strong> the semaphore <em>after</em> SSRF validation and <code>signal.aborted</code> checks — so blocked SSRF attempts or cancelled requests never leak paid budget units.</p>
 
-    <h2>5. Surviving Sandbox Cold Starts (<code>503</code>), Untrusted URLs (SSRF IPv6), &amp; IAM ABAC</h2>
+    <h2 id="sec-5">5. Surviving Sandbox Cold Starts (<code>503</code>), Untrusted URLs (SSRF IPv6), &amp; IAM ABAC</h2>
 
     <h3>A. Retrying Real <code>503 StorageNotReadyError</code> Responses</h3>
     <p>When a Bedrock Managed Agents sandbox provisions or mounts S3 storage on cold start, <code>sessions.create()</code>, <code>events.stream()</code>, and <code>events.send()</code> can return HTTP 503 with <code>error_code: "storage_not_ready"</code>. The SDK instantiates <code>StorageNotReadyError</code> from <code>@anthropic-ai/sdk/resources/shared</code>. Wrap every session and event call in an <code>AbortSignal</code>-aware retry loop that respects both exponential backoff + jitter and upstream <code>Retry-After</code> headers:</p>
@@ -441,7 +581,7 @@ export function isStorageNotReadyError(error: unknown): boolean {
   }
 }</code></pre>
 
-    <h2>6. Wire-Level Contract Testing at $0.00 AWS Cost (And the SDK SSE <code>event:</code> Trap)</h2>
+    <h2 id="sec-6">6. Wire-Level Contract Testing at $0.00 AWS Cost (And the SDK SSE <code>event:</code> Trap)</h2>
     <p>You should never need live AWS Bedrock spend just to verify your tool bridge, concurrency caps, 503 retries, and SSRF guardrails in CI. Because <code>AnthropicBedrock</code> accepts a custom <code>baseURL</code>, you can test the <strong>real SDK client</strong> end-to-end against a deterministic local Node.js HTTP/SSE contract server:</p>
 
 <pre><code>const bedrock = new AnthropicBedrock({
@@ -458,14 +598,15 @@ res.write(`data: ${JSON.stringify(toolUseEvent)}\n\n`);</code></pre>
 
     <p>Using this pattern, our full test harness runs <strong>67/67 Vitest assertions + 3/3 mutation proofs</strong> with <code>tsc --noEmit</code> (<code>0</code> errors, <code>0 @ts-ignore</code>) at <strong>$0.00 AWS spend</strong>. Once CI is green, live AWS verification (IAM role assumption, AgentCore Runtime V2 ARN, S3 mounts, and live Claude Sonnet 4.6 inference) takes under 60 seconds via <code>npm run smoke:bedrock</code> inside your AWS staging account.</p>
 
-    <h2>7. Start Free (MIT) or Deploy the Full 15-Tool Enterprise Kit</h2>
+    <h2 id="sec-7">7. Start Free (MIT) or Deploy the Full 15-Tool Enterprise Kit</h2>
     <p>Everything in this architecture is available as an auditable MIT-licensed TypeScript starter bridge you can run locally in 2 minutes, or as a complete commercial production kit with all 15 web/B2B tools, dual-mode SDK wrappers, and AWS Enterprise IAM/AgentCore templates.</p>
 
     <div class="cta-box">
       <h3>Ship Production Bedrock Claude Managed Agents on Day 1</h3>
-      <p>Clone the free MIT <code>BedrockSessionToolBridge</code> (2 SSRF-shielded web tools + 503 backoff) to verify the wire contract at $0.00, or grab the Commercial PRO Kit ($49 one-time) with 15 Edge/Apify tools, DNS-verified IPv6 SSRF Shield, paid-call budget caps, and AWS Enterprise IAM/AgentCore pack.</p>
+      <p>Clone the free MIT <code>BedrockSessionToolBridge</code> (2 SSRF-shielded web tools + 503 backoff) to verify the wire contract at $0.00, grab the Commercial PRO Kit ($49 one-time) with 15 Edge/Apify tools and AWS Enterprise IAM/AgentCore templates, or book a fixed-price done-for-you AWS setup on Upwork ($295 / $545 / $950).</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit" target="_blank" rel="noopener">Get Bedrock PRO Kit — $49 →</a>
+        <a class="btn btn-secondary" href="https://www.upwork.com/services/product/2128133857273121485" target="_blank" rel="noopener">Done-For-You Bedrock Setup ($295–$950 · Upwork) ↗</a>
         <a class="btn btn-secondary" href="https://github.com/danlopes18-ctrl/bedrock-managed-agents-bridge-lite" target="_blank" rel="noopener">Free MIT Bridge (GitHub)</a>
         <a class="btn btn-secondary" href="https://api.market/store/danlopes18/edge-web-intel-api" target="_blank" rel="noopener">Edge Web Intel API (7 Tools)</a>
         <a class="btn btn-secondary" href="https://apify.com/danlopes18" target="_blank" rel="noopener">8 Apify Batch Actors</a>
@@ -477,5 +618,36 @@ res.write(`data: ${JSON.stringify(toolUseEvent)}\n\n`);</code></pre>
   <footer>
     © 2026 Daniel Lopes · <a href="../index.html">Storefront</a> · <a href="https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit" target="_blank" rel="noopener">Bedrock PRO Kit ($49)</a> · <a href="https://github.com/danlopes18-ctrl/bedrock-managed-agents-bridge-lite" target="_blank" rel="noopener">MIT Bridge</a> · <a href="https://api.market/store/danlopes18/edge-web-intel-api" target="_blank" rel="noopener">API.market</a> · <a href="https://apify.com/danlopes18" target="_blank" rel="noopener">Apify Store</a> · <a href="https://github.com/danlopes18-ctrl" target="_blank" rel="noopener">GitHub</a> · <a href="https://x.com/danlopesdev" target="_blank" rel="noopener">X (@danlopesdev)</a>
   </footer>
+
+  <div class="sr-only" id="copy-status" aria-live="polite" aria-atomic="true"></div>
+  <script>
+    (function initCodeCopy() {
+      const live = document.getElementById('copy-status');
+      document.querySelectorAll('pre').forEach((pre) => {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'code-block';
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pre-copy-btn';
+        btn.textContent = 'Copy';
+        btn.setAttribute('aria-label', 'Copy code snippet');
+        btn.addEventListener('click', async () => {
+          const text = (pre.querySelector('code') || pre).textContent || '';
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = 'Copied!';
+            if (live) live.textContent = 'Code snippet copied to clipboard.';
+            clearTimeout(btn._timer);
+            btn._timer = setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+          } catch (_) {}
+        });
+        wrap.appendChild(btn);
+      });
+    })();
+  </script>
 </body>
 </html>

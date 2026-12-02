@@ -15,7 +15,7 @@
 ## Commercial Production Suites (Gumroad)
 - [Bedrock Claude Managed Agents Production Kit ($49)](https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit): Dual-mode TypeScript bridge (`@anthropic-ai/bedrock-sdk@1.2.0` `BedrockSessionToolBridge` + `@anthropic-ai/sdk@1.16.0` wrappers), `AsyncLocalStorage` reentrancy-safe two-level semaphores, 15 production web/B2B tools (7 Edge Web Intel API v1.1.2 + 8 Apify PPE Actors), DNS-verified IPv6 SIIT/NAT64 SSRF Shield, fail-closed `PaidToolCallBudget`, `503 StorageNotReadyError` backoff, IAM ABAC least-privilege pack, AgentCore Gateway OpenAPI 3.1 spec, and 67/67 local wire-contract tests.
 - [Cloudflare Agent-Ready & Search Guardrails Kit ($29)](https://danlopes3.gumroad.com/l/cloudflare-agent-search-kit): 2 Free-Tier Cloudflare Workers (`Accept: text/markdown` polyfill + `/.well-known/search` RFC 10008 BM25 gateway on $0/mo), WAF JSON + Terraform HCL + CI Budget Gate against `$0.75/1k` overages, 5-Tool PRO MCP server & Batch Executive Fleet Auditor CLI.
-- [Complete AI Engineering Stack Bundle ($79 — Save $38)](https://danlopes3.gumroad.com/l/complete-ai-engineering-stack): 3 core Pro suites combined (10 security hooks/CLIs, 15 native MCP servers, 25 n8n workflows, 12 senior rulebooks, 12 slash skills).
+- [Core 3-Suite AI Engineering Bundle ($79 — Save $38)](https://danlopes3.gumroad.com/l/complete-ai-engineering-stack): 3 original core Pro suites combined — AI Coding Guardrails OS ($49) + Production MCP Server Suite ($39) + n8n Automation Vault ($29) ($117 value → $79). Bedrock ($49) and Cloudflare ($29) are sold separately as standalone kits.
 - [AI Coding Guardrails & Engineering OS ($49)](https://danlopes3.gumroad.com/l/ai-coding-guardrails-os)
 - [Production MCP Server Suite ($39)](https://danlopes3.gumroad.com/l/production-mcp-suite)
 - [AI Agency & DevOps Automation Vault ($29)](https://danlopes3.gumroad.com/l/ai-automation-vault)
@@ -33,7 +33,8 @@
 ## Live Cloudflare Edge REST API v1.1 (API.market)
 - [AI Web Intelligence, Agent Search & B2B Enrichment API](https://api.market/store/danlopes18/edge-web-intel-api): 7 sub-second zero-browser REST endpoints (15 GET/POST routes: `/v1/agent-readiness`, `/v1/agent-search`, `/v1/audit`, `/v1/markdown`, `/v1/github-org`, `/v1/rss`, `/v1/b2b-contacts`) with built-in SSRF shield and OpenAPI 3.0.3 spec (`https://edge-web-intel-api.danlopes18.workers.dev/openapi.json`, Free tier + $19 / $49 / $149/mo). Source: https://github.com/danlopes18-ctrl/edge-web-intel-api
 
-## Fixed-Price Engineering Services (5 Upwork Project Catalog + 4 Fiverr Gigs)
+## Fixed-Price Engineering Services (6 Upwork Project Catalog + 4 Fiverr Gigs)
+- Amazon Bedrock Claude Managed Agents TypeScript Bridge, Web Tools & IAM ABAC ($295 / $545 / $950): [Upwork](https://www.upwork.com/services/product/2128133857273121485)
 - Cloudflare Search for Agents, Markdown Negotiation & WAF Overage Caps ($195 / $345 / $650): [Upwork](https://www.upwork.com/services/product/2126315645367405668) | [Fiverr](https://www.fiverr.com/s/lrvxVKg)
 - Cinematic AI Commercial Videos & Product Launch Ads ($120 / $245 / $450): [Upwork](https://www.upwork.com/services/product/2126324410133406174)
 - Custom n8n AI Workflows & Webhooks ($95–$490): [Upwork](https://www.upwork.com/services/product/2125537911403602831) | [Fiverr](https://www.fiverr.com/danlopes18/build-a-production-n8n-ai-automation-workflow-with-apis-and-webhooks)

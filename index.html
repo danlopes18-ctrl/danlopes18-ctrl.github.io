@@ -7,6 +7,8 @@
   <meta name="description" content="Production-hardened TypeScript Amazon Bedrock Managed Agents bridge, zero-dependency Node.js MCP servers, Claude Code PreToolUse security hooks, Cloudflare Agent Search Workers, and n8n workflows. Try 5 MIT kits free." />
   <meta name="theme-color" content="#06080E" />
   <meta name="agent:endpoint" content="https://edge-web-intel-api.danlopes18.workers.dev/v1/agent-search" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="canonical" href="https://danlopes18-ctrl.github.io/" />
   <link rel="search" href="/llms.txt" title="Daniel Lopes AI DevTools LLMs Index" />
 
@@ -18,7 +20,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@danlopesdev" />
   <meta name="twitter:title" content="Zero-Dependency AI Engineering Kits — Bedrock, MCP, Guardrails &amp; n8n" />
-  <meta name="twitter:description" content="Amazon Bedrock Managed Agents TS Bridge + 4 zero-dep AI security &amp; MCP suites. Try 5 MIT kits free or save $38 on the Complete Pro Stack." />
+  <meta name="twitter:description" content="Amazon Bedrock Managed Agents TS Bridge + Cloudflare Agent Kit (standalone) &amp; Core 3-Suite Bundle ($79, save $38 on Guardrails + MCP + n8n). Try 5 MIT kits free." />
   <meta name="twitter:image" content="https://danlopes18-ctrl.github.io/assets/card_guardrails.png" />
 
   <script type="application/ld+json">
@@ -39,7 +41,7 @@
       {
         "@type": "SoftwareApplication",
         "position": 2,
-        "name": "Complete AI Engineering Stack Bundle",
+        "name": "Core 3-Suite AI Engineering Bundle (Guardrails OS + Production MCP Suite + n8n Automation Vault)",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cross-Platform",
         "offers": { "@type": "Offer", "price": "79.00", "priceCurrency": "USD", "url": "https://danlopes3.gumroad.com/l/complete-ai-engineering-stack" }
@@ -105,6 +107,13 @@
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cloud / MCP",
         "offers": { "@type": "Offer", "price": "6.00", "priceCurrency": "USD", "url": "https://apify.com/danlopes18/b2b-hiring-signal-extractor" }
+      },
+      {
+        "@type": "Service",
+        "position": 11,
+        "name": "Amazon Bedrock Claude Managed Agents TypeScript Bridge, Web Tools & IAM ABAC Setup",
+        "serviceType": "Amazon Bedrock & AI Agent Engineering",
+        "offers": { "@type": "AggregateOffer", "lowPrice": "295.00", "highPrice": "950.00", "priceCurrency": "USD", "url": "https://www.upwork.com/services/product/2128133857273121485" }
       }
     ]
   }
@@ -112,6 +121,7 @@
 
   <style>
     :root {
+      color-scheme: dark;
       --bg: #06080E;
       --bg-elev: #0C101A;
       --bg-card: #0E1320;
@@ -119,7 +129,7 @@
       --border-hi: rgba(52, 211, 153, 0.38);
       --text: #F8FAFC;
       --text-muted: #94A3B8;
-      --text-dim: #64748B;
+      --text-dim: #94A3B8;
       --green: #34D399;
       --green-strong: #10B981;
       --cyan: #38BDF8;
@@ -154,13 +164,26 @@
 
     a { color: inherit; text-decoration: none; }
     img { max-width: 100%; display: block; }
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+    section[id], .table-wrap[id] { scroll-margin-top: 96px; }
+
+    .skip-link {
+      position: fixed; top: -120px; left: 16px; z-index: 120;
+      padding: 10px 16px; border-radius: 9px;
+      background: var(--green); color: #04130D;
+      font-weight: 800; font-size: 13.5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: top .18s ease;
+    }
+    .skip-link:focus { top: 14px; }
+
     .mono { font-family: var(--mono); }
     .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
     /* Navbar */
     .nav {
       position: sticky; top: 0; z-index: 40;
-      background: rgba(6, 8, 14, 0.78);
+      background: rgba(6, 8, 14, 0.84);
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
     }
@@ -175,9 +198,29 @@
       padding: 3px 8px; border-radius: 6px;
       background: rgba(16,185,129,0.14); color: var(--green); border: 1px solid rgba(52,211,153,0.3);
     }
-    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--text-muted); }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--text-muted); }
+    .nav-links a { padding: 4px 2px; }
     .nav-links a:hover { color: #FFF; }
     .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .mobile-nav {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .mobile-nav::-webkit-scrollbar { display: none; }
+    .mobile-nav a {
+      flex-shrink: 0;
+      display: inline-flex; align-items: center;
+      min-height: 32px; padding: 5px 12px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; color: #CBD5E1;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.11);
+      white-space: nowrap;
+    }
+    .mobile-nav a:hover { color: #FFF; border-color: rgba(52,211,153,0.45); }
 
     /* Buttons */
     .btn {
@@ -235,10 +278,16 @@
       background: linear-gradient(90deg, #34D399, #38BDF8);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .hero-sub { font-size: 17px; color: var(--text-muted); max-width: 540px; margin-bottom: 26px; }
-    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .hero-sub { font-size: 17px; color: var(--text-muted); max-width: 560px; margin-bottom: 22px; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .hero-bundle-note {
+      font-size: 12.5px; color: var(--text-dim); margin-bottom: 18px; line-height: 1.5;
+      max-width: 560px;
+    }
+    .hero-bundle-note strong { color: #E2E8F0; font-weight: 700; }
     .hero-meta {
-      display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--text-dim);
+      display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 10px 26px;
+      font-size: 13px; color: var(--text-dim);
       padding-top: 16px; border-top: 1px solid var(--border);
     }
     .hero-meta span strong { color: #E2E8F0; font-weight: 700; }
@@ -252,13 +301,17 @@
       box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(52,211,153,0.08);
     }
     .sim-bar {
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 12px 16px; background: #121724; border-bottom: 1px solid var(--border);
     }
-    .sim-dots { display: flex; gap: 7px; }
+    .sim-dots { display: flex; gap: 7px; flex-shrink: 0; }
     .sim-dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
-    .sim-title { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-    .sim-armed { font-size: 11.5px; color: var(--green); font-weight: 700; letter-spacing: 0.06em; }
+    .sim-title {
+      font-size: 12px; color: var(--text-muted); font-weight: 600;
+      min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      text-align: center;
+    }
+    .sim-armed { font-size: 11.5px; color: var(--green); font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; flex-shrink: 0; }
     .sim-controls {
       padding: 14px 16px; background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border);
     }
@@ -266,7 +319,7 @@
     .sim-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .atk-btn {
       text-align: left; font-family: var(--mono); font-size: 12px; font-weight: 600;
-      padding: 9px 11px; border-radius: 9px; cursor: pointer;
+      min-height: 40px; padding: 9px 11px; border-radius: 9px; cursor: pointer;
       background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(248, 113, 113, 0.25); color: #FECACA;
       transition: all .14s ease; display: flex; align-items: center; justify-content: space-between; gap: 6px;
     }
@@ -337,6 +390,7 @@
     .suite-visual img {
       border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
       box-shadow: 0 18px 40px rgba(0,0,0,0.55); width: 100%; height: auto;
+      aspect-ratio: 16 / 9;
     }
     .suite-body { padding: 28px 30px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
     .suite-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -366,7 +420,7 @@
     .copy-btn {
       flex-shrink: 0; font-family: var(--sans); font-size: 11.5px; font-weight: 700;
       background: rgba(255,255,255,0.08); color: #F8FAFC; border: 1px solid rgba(255,255,255,0.14);
-      padding: 5px 10px; border-radius: 7px; cursor: pointer;
+      min-height: 32px; padding: 6px 12px; border-radius: 7px; cursor: pointer;
     }
     .copy-btn:hover { background: rgba(255,255,255,0.15); }
     .suite-actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -390,6 +444,13 @@
       font-family: var(--mono); font-size: 12px; padding: 6px 11px; border-radius: 8px;
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #E2E8F0;
     }
+    .bundle-standalone-note {
+      margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.28);
+      font-size: 13px; color: #E2E8F0; line-height: 1.5;
+    }
+    .bundle-standalone-note strong { color: #FCD34D; }
+    .bundle-standalone-note a { color: var(--cyan); text-decoration: underline; font-weight: 600; }
     .bundle-checkout {
       background: rgba(6, 8, 14, 0.78); border: 1px solid rgba(52,211,153,0.32);
       border-radius: 18px; padding: 26px; text-align: center;
@@ -404,9 +465,15 @@
     .checkout-note { font-size: 12px; color: var(--text-dim); }
 
     /* Comparison Table */
+    .table-hint {
+      display: none;
+      margin-top: 22px; margin-bottom: 8px;
+      font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--green);
+      text-align: right;
+    }
     .table-wrap {
       margin-top: 28px; background: var(--bg-elev); border: 1px solid var(--border);
-      border-radius: 18px; overflow-x: auto;
+      border-radius: 18px; overflow-x: auto; -webkit-overflow-scrolling: touch;
     }
     table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 14px; }
     th, td { padding: 15px 18px; text-align: left; border-bottom: 1px solid var(--border); }
@@ -421,7 +488,7 @@
       background: var(--bg-elev); border: 1px solid var(--border); border-radius: 22px;
       padding: 28px 30px; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px; align-items: center;
     }
-    .craft-card img { border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+    .craft-card img { border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); width: 100%; height: auto; aspect-ratio: 16 / 9; }
     .craft-card h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 10px 0 12px; }
     .craft-card p { font-size: 15px; color: var(--text-muted); margin-bottom: 16px; }
 
@@ -478,16 +545,23 @@
       .suite-visual { border-right: none; border-bottom: 1px solid var(--border); }
       .proof-grid { grid-template-columns: repeat(2, 1fr); }
       .nav-links { display: none; }
+      .mobile-nav { display: flex; }
+      section[id], .table-wrap[id] { scroll-margin-top: 124px; }
+    }
+    @media (max-width: 640px) {
+      .table-hint { display: block; }
+      .table-wrap { margin-top: 0; }
     }
     @media (max-width: 560px) {
       .wrap { padding: 0 16px; }
       .nav-in { padding: 12px 16px; }
       .brand-tag, .nav-actions .btn-ghost { display: none; }
-      .nav-actions .btn-primary { padding: 9px 13px; font-size: 13px; }
+      .nav-actions .btn-primary { padding: 9px 13px; font-size: 12.5px; }
       .trust-pill { border-radius: 12px; font-size: 11.5px; line-height: 1.35; }
       .hero { padding: 28px 0 24px; }
       .hero h1 { font-size: 31px; }
-      .sim-title { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .hero-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+      .sim-title { font-size: 11px; text-align: left; }
       .sim-btns { grid-template-columns: 1fr; }
       .proof-grid { grid-template-columns: 1fr; }
       .suite-body, .bundle-box, .craft-card { padding: 22px 16px; }
@@ -496,16 +570,18 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="nav">
     <div class="nav-in">
       <a href="#" class="brand">
-        <img src="assets/avatar.jpg" alt="Daniel Lopes" />
+        <img src="assets/avatar.jpg" alt="Daniel Lopes" width="32" height="32" />
         <span>Daniel Lopes</span>
         <span class="brand-tag">AI DevTools</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#suites">Suites</a>
+        <a href="#bundle">3-Suite Bundle</a>
         <a href="#edge-api">Live API</a>
         <a href="#actors">Apify</a>
         <a href="#services">Services</a>
@@ -513,12 +589,21 @@
       </nav>
       <div class="nav-actions">
         <a class="btn btn-ghost" href="https://github.com/danlopes18-ctrl" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-primary" href="https://danlopes3.gumroad.com/l/complete-ai-engineering-stack" target="_blank" rel="noopener">Get Stack · $79</a>
+        <a class="btn btn-primary" href="#bundle">3-Suite Bundle · $79</a>
       </div>
     </div>
+    <nav class="mobile-nav" aria-label="Mobile sections">
+      <a href="#suites">5 Suites</a>
+      <a href="#bundle">3-Suite Bundle ($79)</a>
+      <a href="#edge-api">Live API</a>
+      <a href="#actors">Apify (8)</a>
+      <a href="#services">Services</a>
+      <a href="#guides">Guides</a>
+      <a href="https://github.com/danlopes18-ctrl" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
   </header>
 
-  <main>
+  <main id="main-content">
     <!-- HERO + LIVE INTERACTIVE SIMULATOR -->
     <section class="hero" id="demo">
       <div class="wrap">
@@ -530,16 +615,19 @@
             </a>
             <h1>Zero-Dependency <em>AI Engineering</em> Kits Built for Production.</h1>
             <p class="hero-sub">
-              Hardened native Node.js MCP servers, deterministic Claude Code <span class="mono">PreToolUse</span> security hooks, and standard-node n8n automation stacks. Audit the free MIT code first — upgrade to Pro when you ship.
+              Amazon Bedrock Managed Agents TypeScript bridge, Cloudflare Agent Search Workers, hardened native Node.js MCP servers, deterministic Claude Code <span class="mono">PreToolUse</span> hooks, and n8n stacks. Audit 5 free MIT repos first — upgrade only when you ship.
             </p>
             <div class="hero-ctas">
               <a class="btn btn-primary btn-lg" href="https://danlopes3.gumroad.com/l/complete-ai-engineering-stack" target="_blank" rel="noopener">
-                Get Complete Stack — $79 (Save $38)
+                Get 3-Suite Core Bundle — $79 (Save $38)
               </a>
               <a class="btn btn-secondary btn-lg" href="#suites">
-                Try Free MIT Kits ↓
+                Browse All 5 Kits &amp; Free MIT ↓
               </a>
             </div>
+            <p class="hero-bundle-note">
+              <strong>$79 Core Bundle includes 3 suites:</strong> AI Guardrails OS ($49) + Production MCP Suite ($39) + n8n Automation Vault ($29) — $117 value. Newer standalone kits (<a href="#suite-bedrock" style="color:var(--cyan);text-decoration:underline;">Bedrock $49</a> &amp; <a href="#suite-cloudflare" style="color:var(--cyan);text-decoration:underline;">Cloudflare $29</a>) are sold separately.
+            </p>
             <div class="hero-meta">
               <span><strong>0</strong> external npm packages</span>
               <span><strong>&lt;15ms</strong> hook latency</span>
@@ -551,7 +639,7 @@
           <!-- Interactive Attack/Defense Terminal -->
           <div class="sim-shell" aria-label="Live AI Security Simulator">
             <div class="sim-bar">
-              <div class="sim-dots">
+              <div class="sim-dots" aria-hidden="true">
                 <i style="background:#EF4444"></i><i style="background:#F59E0B"></i><i style="background:#10B981"></i>
               </div>
               <div class="sim-title mono">live-guardrails-sim · PreToolUse + MCP</div>
@@ -560,13 +648,13 @@
             <div class="sim-controls">
               <div class="sim-label">Click an attack to test our native Node.js guardrails live:</div>
               <div class="sim-btns">
-                <button class="atk-btn active" type="button" data-atk="rmrf"><span>rm -rf /</span><span class="run-tag">RUN</span></button>
-                <button class="atk-btn" type="button" data-atk="aws"><span>AWS Key Leak</span><span class="run-tag">RUN</span></button>
-                <button class="atk-btn" type="button" data-atk="symlink"><span>../../.env Symlink</span><span class="run-tag">RUN</span></button>
-                <button class="atk-btn" type="button" data-atk="sqli"><span>SQL DROP TABLE</span><span class="run-tag">RUN</span></button>
+                <button class="atk-btn active" type="button" data-atk="rmrf" aria-pressed="true"><span>rm -rf /</span><span class="run-tag">RUN</span></button>
+                <button class="atk-btn" type="button" data-atk="aws" aria-pressed="false"><span>AWS Key Leak</span><span class="run-tag">RUN</span></button>
+                <button class="atk-btn" type="button" data-atk="symlink" aria-pressed="false"><span>../../.env Symlink</span><span class="run-tag">RUN</span></button>
+                <button class="atk-btn" type="button" data-atk="sqli" aria-pressed="false"><span>SQL DROP TABLE</span><span class="run-tag">RUN</span></button>
               </div>
             </div>
-            <div class="sim-screen" id="sim-screen"></div>
+            <div class="sim-screen" id="sim-screen" role="region" aria-live="polite" aria-atomic="true" aria-label="Guardrail interception output"></div>
             <div class="sim-foot mono">
               <span>Intercepts tested: <strong id="sim-count">1</strong></span>
               <span>Deps installed: <strong>0 npm packages</strong></span>
@@ -598,7 +686,7 @@
           <div class="proof-tile">
             <strong>Instant Commercial ZIP</strong>
             <span>Use on unlimited personal &amp; client agency repos — zero subscriptions</span>
-            <a href="#bundle">Save $38 with Bundle →</a>
+            <a href="#bundle">Save $38 on 3-Suite Bundle →</a>
           </div>
         </div>
       </div>
@@ -615,15 +703,15 @@
 
         <div class="suites-stack">
           <!-- Suite 0 (NEW): Bedrock Claude Managed Agents Production Kit ($49) -->
-          <article class="suite-card featured" style="border-color:rgba(251,191,36,0.42);">
+          <article class="suite-card featured" id="suite-bedrock" style="border-color:rgba(251,191,36,0.42);">
             <div class="suite-visual">
-              <img src="assets/card_bedrock_managed_agents_kit.png" alt="Bedrock Claude Managed Agents Production Kit with reentrancy-safe TypeScript tool bridge, 15 Web and Apify tools, SSRF IPv6 defense, and IAM ABAC guardrails" loading="lazy" />
+              <img src="assets/card_bedrock_managed_agents_kit.png" alt="Bedrock Claude Managed Agents Production Kit with reentrancy-safe TypeScript tool bridge, 15 Web and Apify tools, SSRF IPv6 defense, and IAM ABAC guardrails" width="1280" height="720" loading="lazy" />
             </div>
             <div class="suite-body">
               <div>
                 <div class="suite-top">
-                  <span class="chip amber">NEW · Amazon Bedrock SDK 1.2.0</span>
-                  <div class="price-tag">$49 <small>one-time</small></div>
+                  <span class="chip amber">NEW · Standalone · Amazon Bedrock SDK 1.2.0</span>
+                  <div class="price-tag">$49 <small>one-time · standalone</small></div>
                 </div>
                 <h3>Bedrock Claude Managed Agents Production Kit</h3>
                 <p class="suite-desc">Fix Amazon Bedrock's blocked <span class="mono">web_fetch</span>/<span class="mono">web_search</span> (HTTP 400) and missing <span class="mono">BedrockEvents</span> <span class="mono">.toolRunner()</span> on Day 1 — strict TypeScript (Node 22+, <strong>0 <span class="mono">@ts-ignore</span></strong>).</p>
@@ -648,15 +736,15 @@
           </article>
 
           <!-- Suite 1: Cloudflare Agent-Ready & Search Guardrails Kit ($29) -->
-          <article class="suite-card featured">
+          <article class="suite-card featured" id="suite-cloudflare">
             <div class="suite-visual">
-              <img src="assets/card_cloudflare_agent_kit.jpg" alt="Cloudflare Agent-Ready and Search Guardrails Kit with Free-Tier Markdown Polyfill Worker, well-known search HTTP QUERY gateway and WAF anti-overage rules" loading="lazy" />
+              <img src="assets/card_cloudflare_agent_kit.jpg" alt="Cloudflare Agent-Ready and Search Guardrails Kit with Free-Tier Markdown Polyfill Worker, well-known search HTTP QUERY gateway and WAF anti-overage rules" width="1376" height="768" style="aspect-ratio: 1376 / 768;" loading="lazy" />
             </div>
             <div class="suite-body">
               <div>
                 <div class="suite-top">
-                  <span class="chip cyan">NEW · Cloudflare Search for Agents</span>
-                  <div class="price-tag">$29 <small>one-time</small></div>
+                  <span class="chip cyan">NEW · Standalone · Cloudflare Search for Agents</span>
+                  <div class="price-tag">$29 <small>one-time · standalone</small></div>
                 </div>
                 <h3>Cloudflare Agent-Ready &amp; Search Guardrails Kit</h3>
                 <p class="suite-desc">Deploy <em>Markdown for Agents</em> (<span class="mono">Accept: text/markdown</span>) + RFC 10008 <span class="mono">/.well-known/search</span> BM25 Gateway on <strong>Cloudflare Free ($0/mo)</strong> and block <span class="mono">$0.75/1k</span> semantic search overage spikes.</p>
@@ -682,13 +770,13 @@
           <!-- Suite 1: Guardrails OS ($49) -->
           <article class="suite-card featured">
             <div class="suite-visual">
-              <img src="assets/card_guardrails.png" alt="AI Coding Guardrails PreToolUse hooks blocking 4 real attacks in under 15ms" loading="lazy" />
+              <img src="assets/card_guardrails.png" alt="AI Coding Guardrails PreToolUse hooks blocking 4 real attacks in under 15ms" width="1600" height="900" loading="lazy" />
             </div>
             <div class="suite-body">
               <div>
                 <div class="suite-top">
-                  <span class="chip">Most Popular · Claude Code &amp; Cursor</span>
-                  <div class="price-tag">$49 <small>one-time</small></div>
+                  <span class="chip">Core Bundle · Claude Code &amp; Cursor</span>
+                  <div class="price-tag">$49 <small>one-time · in $79 bundle</small></div>
                 </div>
                 <h3>AI Coding Guardrails &amp; Engineering OS</h3>
                 <p class="suite-desc">Deterministic <span class="mono">PreToolUse</span> / <span class="mono">PostToolUse</span> runtime hooks and security CLIs that stop AI agents before they wipe repos, push to <span class="mono">main</span>, or leak API keys.</p>
@@ -714,13 +802,13 @@
           <!-- Suite 2: Production MCP Server Suite ($39) -->
           <article class="suite-card">
             <div class="suite-visual">
-              <img src="assets/card_mcp_suite.png" alt="Comparison between typical fragile GitHub MCP server with 140 npm packages and zero-dependency hardened native Node.js MCP server" loading="lazy" />
+              <img src="assets/card_mcp_suite.png" alt="Comparison between typical fragile GitHub MCP server with 140 npm packages and zero-dependency hardened native Node.js MCP server" width="1600" height="900" loading="lazy" />
             </div>
             <div class="suite-body">
               <div>
                 <div class="suite-top">
-                  <span class="chip cyan">Indexed on TensorBlock MCP</span>
-                  <div class="price-tag">$39 <small>one-time</small></div>
+                  <span class="chip cyan">Core Bundle · Indexed on TensorBlock MCP</span>
+                  <div class="price-tag">$39 <small>one-time · in $79 bundle</small></div>
                 </div>
                 <h3>Production MCP Server Suite (12 Hardened Servers)</h3>
                 <p class="suite-desc">12 drop-in native Node.js <span class="mono">stdio</span> JSON-RPC 2.0 MCP servers engineered with defense-in-depth — plus a standalone MCP Inspector CLI.</p>
@@ -746,13 +834,13 @@
           <!-- Suite 3: AI Agency & DevOps Automation Vault ($29) -->
           <article class="suite-card">
             <div class="suite-visual">
-              <img src="assets/card_n8n_vault.png" alt="25 production standard-node n8n workflows and 3 native MCP servers" loading="lazy" />
+              <img src="assets/card_n8n_vault.png" alt="25 production standard-node n8n workflows and 3 native MCP servers" width="1600" height="900" loading="lazy" />
             </div>
             <div class="suite-body">
               <div>
                 <div class="suite-top">
-                  <span class="chip amber">n8n · Agencies &amp; DevOps</span>
-                  <div class="price-tag">$29 <small>one-time</small></div>
+                  <span class="chip amber">Core Bundle · n8n Agencies &amp; DevOps</span>
+                  <div class="price-tag">$29 <small>one-time · in $79 bundle</small></div>
                 </div>
                 <h3>AI Agency &amp; DevOps Automation Vault</h3>
                 <p class="suite-desc">25 ready-to-import n8n workflows using 100% official standard nodes (no fragile community plugins) paired with 3 native MCP servers and 4 senior rulebooks.</p>
@@ -778,34 +866,38 @@
       </div>
     </section>
 
-    <!-- COMPLETE STACK BUNDLE SPOTLIGHT + COMPARISON -->
+    <!-- CORE 3-SUITE BUNDLE SPOTLIGHT + COMPARISON -->
     <section class="sec" id="bundle">
       <div class="wrap">
         <div class="bundle-box">
           <div>
-            <span class="chip">Best Value · All 3 Production Suites</span>
-            <h2>Complete AI Engineering Stack Bundle</h2>
-            <p>Get every single hardened MCP server, security hook, OWASP PR scanner, n8n workflow, senior rulebook, and slash skill in one unified commercial package — save $38 compared to buying individually.</p>
+            <span class="chip">Best Value · 3 Core Production Suites</span>
+            <h2>Core 3-Suite AI Engineering Bundle</h2>
+            <p>Bundles our 3 original zero-dependency core suites in one unified commercial package — <strong>AI Coding Guardrails OS ($49)</strong> + <strong>Production MCP Server Suite ($39)</strong> + <strong>n8n Automation Vault ($29)</strong> ($117 total value → $79, save $38).</p>
             <div class="bundle-pills">
-              <span>10 Security Hooks &amp; CLIs</span>
+              <span>AI Guardrails OS ($49)</span>
+              <span>Production MCP Suite ($39)</span>
+              <span>n8n Automation Vault ($29)</span>
+              <span>10 Hooks &amp; CLIs</span>
               <span>15 Native MCP Servers</span>
               <span>25 n8n Workflows</span>
-              <span>12 Senior Rulebooks</span>
-              <span>12 Slash Skills</span>
-              <span>MCP Inspector CLI</span>
+            </div>
+            <div class="bundle-standalone-note">
+              <strong>Sold separately (standalone kits):</strong> Our two newest specialized kits — <a href="#suite-bedrock">Bedrock Claude Managed Agents Kit ($49)</a> and <a href="#suite-cloudflare">Cloudflare Agent Search Kit ($29)</a> — are standalone products not included inside the $79 3-Suite Core Bundle.
             </div>
           </div>
           <div class="bundle-checkout">
-            <div class="old-price">$117 value</div>
+            <div class="old-price">$117 value (3 core suites)</div>
             <div class="new-price">$79</div>
             <div class="save-badge">SAVE $38 (32% OFF)</div>
             <a class="btn btn-primary btn-lg" href="https://danlopes3.gumroad.com/l/complete-ai-engineering-stack" target="_blank" rel="noopener">
-              Get Complete Stack →
+              Get 3-Suite Bundle — $79 →
             </a>
-            <div class="checkout-note">Instant ZIP download via Gumroad · One-time payment · Commercial license</div>
+            <div class="checkout-note">Includes Guardrails OS + MCP Suite + n8n Vault · Instant Gumroad ZIP · Commercial license</div>
           </div>
         </div>
 
+        <div class="table-hint" aria-hidden="true">← Swipe table horizontally to compare →</div>
         <div class="table-wrap" id="compare">
           <table>
             <thead>
@@ -813,7 +905,7 @@
                 <th>Capability</th>
                 <th>Free MIT Lite Kits</th>
                 <th>Individual Pro Suite</th>
-                <th class="hi-col">Complete Stack ($79)</th>
+                <th class="hi-col">Core 3-Suite Bundle ($79)</th>
               </tr>
             </thead>
             <tbody>
@@ -824,22 +916,28 @@
                 <td class="yes hi-col">✓ Yes</td>
               </tr>
               <tr>
-                <td>PreToolUse Security Hooks &amp; Cost/Eval CLIs</td>
+                <td>AI Coding Guardrails OS (PreToolUse Hooks &amp; CLIs)</td>
                 <td>3 starter hooks</td>
                 <td>10 hooks + 8 rulebooks + 12 skills ($49)</td>
                 <td class="yes hi-col">✓ Full Guardrails OS included</td>
               </tr>
               <tr>
-                <td>Hardened Native MCP Servers + Inspector CLI</td>
+                <td>Production MCP Server Suite + Inspector CLI</td>
                 <td>3 starter servers</td>
                 <td>12 hardened servers ($39)</td>
                 <td class="yes hi-col">✓ All 15 servers included</td>
               </tr>
               <tr>
-                <td>Production Standard-Node n8n Workflows</td>
+                <td>AI Agency &amp; DevOps n8n Automation Vault</td>
                 <td>5 starter workflows</td>
                 <td>25 workflows + 3 MCPs ($29)</td>
                 <td class="yes hi-col">✓ All 25 workflows included</td>
+              </tr>
+              <tr>
+                <td>Newer Standalone Kits (Bedrock $49 · Cloudflare $29)</td>
+                <td>2 free MIT Lite repos</td>
+                <td>Bedrock ($49) / Cloudflare ($29)</td>
+                <td class="no hi-col">Sold separately (standalone)</td>
               </tr>
               <tr>
                 <td>Commercial Client / Agency Use</td>
@@ -848,7 +946,7 @@
                 <td class="yes hi-col">✓ Unlimited Commercial</td>
               </tr>
               <tr>
-                <td>Total Cost</td>
+                <td>Total Cost (3 Core Suites)</td>
                 <td><strong>$0</strong></td>
                 <td>$29 – $49 each ($117 total)</td>
                 <td class="yes hi-col"><strong>$79 one-time (Save $38)</strong></td>
@@ -873,7 +971,7 @@
             </div>
           </div>
           <div>
-            <img src="assets/card_ts_perf.png" alt="Real 50,000-row React TypeScript performance benchmark showing 166.3ms reduced to 14.1ms" loading="lazy" />
+            <img src="assets/card_ts_perf.png" alt="Real 50,000-row React TypeScript performance benchmark showing 166.3ms reduced to 14.1ms" width="1600" height="900" loading="lazy" />
           </div>
         </div>
       </div>
@@ -1068,15 +1166,30 @@
       </div>
     </section>
 
-    <!-- FIXED-PRICE DONE-FOR-YOU SERVICES (5 UPWORK + 4 FIVERR) -->
+    <!-- FIXED-PRICE DONE-FOR-YOU SERVICES (6 UPWORK + 4 FIVERR) -->
     <section class="sec" id="services">
       <div class="wrap">
         <div class="sec-head">
-          <div class="eyebrow">Done-For-You Engineering · 5 Upwork + 4 Fiverr Fixed-Price Services</div>
-          <h2>Need Cloudflare Agent Search, AI Commercial Videos, MCP Servers, n8n, or Scrapers?</h2>
-          <p>Order directly with fixed scope and escrow protection across 5 live Upwork Project Catalog listings and 4 Fiverr Gigs — zero hourly surprises, 100% production-tested delivery.</p>
+          <div class="eyebrow">Done-For-You Engineering · 6 Upwork + 4 Fiverr Fixed-Price Services</div>
+          <h2>Need Bedrock Managed Agents, Cloudflare Agent Search, MCP Servers, n8n, or Scrapers?</h2>
+          <p>Order directly with fixed scope and escrow protection across 6 live Upwork Project Catalog listings and 4 Fiverr Gigs — zero hourly surprises, 100% production-tested delivery.</p>
         </div>
         <div class="guides-grid">
+          <article class="mini-card" style="border-color:rgba(251,191,36,0.48);">
+            <div>
+              <div class="mini-meta" style="margin-bottom:10px">
+                <span class="chip amber">NEW · Amazon Bedrock Agents</span>
+                <span class="mini-price">$295 / $545 / $950</span>
+              </div>
+              <h3>Amazon Bedrock Claude Managed Agents TypeScript Bridge, Web Tools &amp; IAM ABAC</h3>
+              <p style="margin-top:8px">Done-for-you <span class="mono">@anthropic-ai/bedrock-sdk@1.2.0</span> production bridge fixing HTTP 400 web tool gaps &amp; missing <span class="mono">.toolRunner()</span>, DNS-verified IPv6 SSRF Shield, <span class="mono">503</span> backoff, IAM ABAC least-privilege &amp; AgentCore Gateway OpenAPI 3.1.</p>
+            </div>
+            <div class="mini-links">
+              <a href="https://www.upwork.com/services/product/2128133857273121485" target="_blank" rel="noopener">Upwork Catalog →</a>
+              <a class="muted" href="guides/bedrock-claude-managed-agents-typescript-bridge-guide.html">Read TS Architecture Guide</a>
+            </div>
+          </article>
+
           <article class="mini-card" style="border-color:rgba(56,189,248,0.42);">
             <div>
               <div class="mini-meta" style="margin-bottom:10px">
@@ -1095,7 +1208,7 @@
           <article class="mini-card" style="border-color:rgba(251,191,36,0.42);">
             <div>
               <div class="mini-meta" style="margin-bottom:10px">
-                <span class="chip amber">NEW · AI Launch Ads</span>
+                <span class="chip amber">AI Launch Ads</span>
                 <span class="mini-price">$120 / $245 / $450</span>
               </div>
               <h3>Cinematic AI Commercial Videos &amp; Product Launch Ads</h3>
@@ -1136,7 +1249,7 @@
             </div>
           </article>
 
-          <article class="mini-card span-2">
+          <article class="mini-card">
             <div>
               <div class="mini-meta" style="margin-bottom:10px">
                 <span class="chip amber">Scrapers &amp; Edge APIs</span>
@@ -1262,7 +1375,7 @@
           </details>
           <details class="faq">
             <summary>Can I use the Pro suites inside client or agency projects?</summary>
-            <p>Yes. Every Gumroad Pro suite and the $79 Complete Stack Bundle includes a commercial license covering unlimited personal, team, and client agency deployments (just don't resell the raw template pack itself as a competing bundle).</p>
+            <p>Yes. Every Gumroad Pro suite (including the standalone Bedrock $49 and Cloudflare $29 kits) and the $79 Core 3-Suite Bundle (Guardrails OS + Production MCP Suite + n8n Automation Vault) includes a commercial license covering unlimited personal, team, and client agency deployments (just don't resell the raw template pack itself as a competing bundle).</p>
           </details>
           <details class="faq">
             <summary>How is the product delivered after checkout?</summary>
@@ -1329,7 +1442,11 @@
       if (!s) return;
       count += 1;
       countEl.textContent = String(count);
-      document.querySelectorAll('.atk-btn').forEach(b => b.classList.toggle('active', b.dataset.atk === key));
+      document.querySelectorAll('.atk-btn').forEach(b => {
+        const isActive = b.dataset.atk === key;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-pressed', String(isActive));
+      });
       screen.innerHTML = `
         <div class="term-cmd"><span class="p">$</span> ${s.cmd}</div>
         <div class="term-block">
@@ -1340,7 +1457,7 @@
           <div class="term-line">${s.detail}</div>
           <div class="term-line" style="margin-top:5px">${s.rule}</div>
         </div>
-        <div class="term-line" style="color:#64748B">✓ Workspace untouched · exit code 2 returned to AI agent runtime</div>
+        <div class="term-line" style="color:var(--text-dim)">✓ Workspace untouched · exit code 2 returned to AI agent runtime</div>
       `;
     }
 
@@ -1350,12 +1467,13 @@
     renderScenario('rmrf');
 
     document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.dataset.label = btn.textContent.trim() || 'Copy';
       btn.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(btn.dataset.copy);
-          const orig = btn.textContent;
           btn.textContent = 'Copied!';
-          setTimeout(() => { btn.textContent = orig; }, 1600);
+          clearTimeout(btn._copyTimer);
+          btn._copyTimer = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1600);
         } catch (_) {}
       });
     });
