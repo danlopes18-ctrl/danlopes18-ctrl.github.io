@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fixing Amazon Bedrock Claude Managed Agents' Web &amp; ToolRunner Gaps in TypeScript · Daniel Lopes</title>
+  <meta name="description" content="Production TypeScript guide to Amazon Bedrock Claude Managed Agents (@anthropic-ai/bedrock-sdk@1.2.0): solving HTTP 400 on web_fetch/web_search, replacing the missing .toolRunner() with AsyncLocalStorage reentrancy-safe semaphores, 503 StorageNotReadyError backoff, SSRF IPv6 SIIT/NAT64 defense, and IAM ABAC least-privilege." />
+  <meta name="theme-color" content="#06080E" />
+  <meta name="agent:endpoint" content="https://edge-web-intel-api.danlopes18.workers.dev/v1/agent-search" />
+  <link rel="canonical" href="https://danlopes18-ctrl.github.io/guides/bedrock-claude-managed-agents-typescript-bridge-guide.html" />
+  <link rel="search" href="/llms.txt" title="Daniel Lopes AI DevTools LLMs Index" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://danlopes18-ctrl.github.io/guides/bedrock-claude-managed-agents-typescript-bridge-guide.html" />
+  <meta property="og:title" content="Fixing Amazon Bedrock Claude Managed Agents' Web &amp; ToolRunner Gaps in TypeScript" />
+  <meta property="og:description" content="Why Amazon Bedrock Managed Agents reject web_fetch/web_search with HTTP 400, why @anthropic-ai/bedrock-sdk@1.2.0 lacks .toolRunner(), and a hardened TypeScript bridge with AsyncLocalStorage semaphores, SSRF IPv6 defense &amp; IAM ABAC." />
+  <meta property="og:image" content="https://danlopes18-ctrl.github.io/assets/card_bedrock_managed_agents_kit.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@danlopesdev" />
+  <meta name="twitter:title" content="Bedrock Claude Managed Agents TypeScript Bridge: Fixing HTTP 400 &amp; Missing .toolRunner()" />
+  <meta name="twitter:description" content="Reentrancy-safe AsyncLocalStorage semaphores, 503 StorageNotReadyError backoff, SSRF IPv6 SIIT/NAT64 shield &amp; IAM ABAC least-privilege for @anthropic-ai/bedrock-sdk@1.2.0." />
+  <meta name="twitter:image" content="https://danlopes18-ctrl.github.io/assets/card_bedrock_managed_agents_kit.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Fixing Amazon Bedrock Claude Managed Agents' Web & ToolRunner Gaps in TypeScript",
+    "description": "Deep-dive TypeScript architecture guide for Amazon Bedrock Claude Managed Agents (@anthropic-ai/bedrock-sdk@1.2.0) covering HTTP 400 web_fetch/web_search workarounds, BedrockSessionToolBridge, AsyncLocalStorage reentrancy-safe semaphores, 503 StorageNotReadyError exponential backoff, IPv6 SIIT/NAT64 SSRF protection, and IAM ABAC least-privilege policies.",
+    "author": {
+      "@type": "Person",
+      "name": "Daniel Lopes",
+      "url": "https://danlopes18-ctrl.github.io/"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "Daniel Lopes"
+    },
+    "datePublished": "2026-12-02",
+    "dateModified": "2026-12-02",
+    "mainEntityOfPage": "https://danlopes18-ctrl.github.io/guides/bedrock-claude-managed-agents-typescript-bridge-guide.html",
+    "image": "https://danlopes18-ctrl.github.io/assets/card_bedrock_managed_agents_kit.png",
+    "keywords": ["Amazon Bedrock", "Claude Managed Agents", "@anthropic-ai/bedrock-sdk", "TypeScript", "BedrockEvents", "toolRunner", "web_fetch HTTP 400", "AsyncLocalStorage semaphore", "StorageNotReadyError 503", "SSRF IPv6 SIIT NAT64", "AWS IAM ABAC", "Amazon Bedrock AgentCore Gateway"]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #06080E;
+      --bg-elev: #0C101A;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --green: #34D399;
+      --cyan: #38BDF8;
+      --amber: #FBBF24;
+      --red: #F87171;
+      --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+    body {
+      background:
+        radial-gradient(900px 520px at 80% -5%, rgba(251, 191, 36, 0.12), transparent 62%),
+        radial-gradient(800px 480px at 10% 18%, rgba(56, 189, 248, 0.11), transparent 60%),
+        var(--bg);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: clip;
+    }
+    a { color: var(--green); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .mono { font-family: var(--mono); }
+    .nav {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(6, 8, 14, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-in {
+      max-width: 960px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: #FFF; font-weight: 700; font-size: 15px; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; }
+    .nav-links a { color: var(--text-muted); }
+    .nav-links a:hover { color: #FFF; text-decoration: none; }
+
+    .article-wrap { max-width: 860px; margin: 0 auto; padding: 48px 24px 84px; }
+    .crumb { font-size: 13px; color: var(--text-dim); margin-bottom: 18px; }
+    .crumb a { color: var(--text-muted); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 16px;
+      background: rgba(251,191,36,0.13); color: var(--amber); border: 1px solid rgba(251,191,36,0.36);
+    }
+    h1 {
+      font-size: clamp(30px, 4.2vw, 43px); font-weight: 850; line-height: 1.12;
+      letter-spacing: -0.028em; margin-bottom: 18px; color: #FFF;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; color: var(--text-dim);
+      padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 30px;
+    }
+    .hero-img {
+      width: 100%; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);
+      margin-bottom: 28px; box-shadow: 0 20px 48px rgba(0,0,0,0.5); display: block;
+    }
+    .lead { font-size: 18px; color: #CBD5E1; margin-bottom: 26px; }
+    h2 {
+      font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #FFF;
+      margin: 42px 0 14px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    h3 { font-size: 18px; font-weight: 700; color: #E2E8F0; margin: 24px 0 10px; }
+    p { margin-bottom: 16px; color: #CBD5E1; font-size: 16px; }
+    ul, ol { margin: 0 0 18px 22px; color: #CBD5E1; }
+    li { margin-bottom: 8px; }
+    blockquote {
+      margin: 18px 0 22px; padding: 14px 18px;
+      background: rgba(251, 191, 36, 0.06);
+      border-left: 3px solid var(--amber);
+      border-radius: 0 10px 10px 0;
+      color: #E2E8F0; font-size: 15px;
+    }
+    code {
+      font-family: var(--mono); font-size: 0.88em;
+      background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 6px; color: #E2E8F0;
+    }
+    pre {
+      background: #0A0E17; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px; padding: 18px 20px; overflow-x: auto; margin: 16px 0 22px;
+      font-family: var(--mono); font-size: 13px; line-height: 1.6; color: #E2E8F0;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+
+    .table-wrap { overflow-x: auto; margin: 20px 0 26px; border-radius: 12px; border: 1px solid var(--border); }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 14.5px;
+      background: var(--bg-elev); min-width: 580px;
+    }
+    th, td { padding: 13px 15px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: rgba(255,255,255,0.03); color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tr:last-child td { border-bottom: none; }
+    .yes { color: var(--green); font-weight: 700; }
+    .warn { color: var(--amber); font-weight: 700; }
+    .no { color: var(--red); font-weight: 700; }
+
+    .cta-box {
+      margin-top: 44px; padding: 28px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(56,189,248,0.13));
+      border: 1px solid rgba(52,211,153,0.38);
+    }
+    .cta-box h3 { margin-top: 0; font-size: 22px; color: #FFF; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-weight: 700; font-size: 14px; padding: 12px 18px; border-radius: 10px;
+      transition: transform .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary { background: linear-gradient(135deg, #10B981, #34D399); color: #04130D; }
+    .btn-secondary { background: rgba(255,255,255,0.06); color: #FFF; border: 1px solid rgba(255,255,255,0.18); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 24px; text-align: center;
+      color: var(--text-dim); font-size: 13.5px;
+    }
+    @media (max-width: 640px) { .nav-links { display: none; } .article-wrap { padding: 30px 16px 60px; } }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-in">
+      <a class="brand" href="../index.html">
+        <img src="../assets/avatar.jpg" alt="Daniel Lopes" />
+        <span>Daniel Lopes · AI DevTools</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html#suites">Pro Kits</a>
+        <a href="../index.html#edge-api">Live API</a>
+        <a href="../index.html#actors">Apify</a>
+        <a href="https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit" target="_blank" rel="noopener">Bedrock Kit ($49)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <div class="crumb"><a href="../index.html">Storefront</a> / <a href="../index.html#guides">Guides</a> / Bedrock Claude Managed Agents TypeScript Bridge</div>
+    <div class="eyebrow">Amazon Bedrock · @anthropic-ai/bedrock-sdk@1.2.0 · TypeScript Architecture</div>
+    <h1>Fixing Amazon Bedrock Claude Managed Agents' Web &amp; ToolRunner Gaps in TypeScript</h1>
+    <div class="meta">
+      <span>By <strong>Daniel Lopes</strong></span>
+      <span>Published Dec 2, 2026</span>
+      <span>11 min read</span>
+      <span>Amazon Bedrock · Node.js 22+ · AsyncLocalStorage · SSRF IPv6 · IAM ABAC</span>
+    </div>
+
+    <img class="hero-img" src="../assets/card_bedrock_managed_agents_kit.png" alt="Bedrock Claude Managed Agents TypeScript Bridge runtime pipeline with reentrancy-safe semaphores, SSRF IPv6 defense, 503 backoff, and 15 web tools" />
+
+    <p class="lead">If you installed <code>@anthropic-ai/bedrock-sdk@1.2.0</code> to run <strong>Claude Managed Agents on Amazon Bedrock</strong>, you likely hit two hard walls on Day 1: Amazon Bedrock rejects native <code>web_fetch</code> and <code>web_search</code> with <strong>HTTP 400</strong> (even when <code>enabled: false</code>), and <code>BedrockEvents</code> does not ship a <code>.toolRunner()</code> helper yet. This guide walks through the exact SDK source diff and the hardened TypeScript architecture we built to solve both gaps safely in production.</p>
+
+    <h2>1. The SDK Source Diff: First-Party <code>@anthropic-ai/sdk@1.16.0</code> vs <code>@anthropic-ai/bedrock-sdk@1.2.0</code></h2>
+    <p>Inspecting <code>@anthropic-ai/bedrock-sdk/client.d.ts</code> reveals why copy-pasting first-party Anthropic Managed Agents tutorials breaks immediately on AWS. Inside <code>AnthropicBedrock</code>, the beta namespace is explicitly overridden with Bedrock-specific resource classes:</p>
+
+<pre><code>// From @anthropic-ai/bedrock-sdk@1.2.0 (client.d.ts)
+type BetaResource =
+  Omit&lt;Resources.Beta, 'promptCaching' | 'messages' | 'userProfiles' | 'organization' | keyof Bedrock&gt;
+  &amp; Bedrock
+  &amp; { messages: Omit&lt;Resources.Beta['messages'], 'batches' | 'countTokens'&gt; };</code></pre>
+
+    <p>Because <code>Bedrock</code> shadows the first-party beta resources, <code>client.beta.agents</code> resolves to <code>BedrockAgents</code>, <code>client.beta.sessions</code> resolves to <code>BedrockSessions</code>, and <code>client.beta.sessions.events</code> resolves to <code>BedrockEvents</code>. That introduces six concrete wire differences you must design around from the start:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>First-Party <code>@anthropic-ai/sdk@1.16.0</code></th>
+            <th>Amazon Bedrock <code>bedrock-sdk@1.2.0</code></th>
+            <th>Production Fix</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Native web tools (<code>web_fetch</code> / <code>web_search</code>)</td>
+            <td class="yes">Supported in <code>agent_toolset_20260401</code></td>
+            <td class="no">Blocked — HTTP 400 even with <code>enabled: false</code></td>
+            <td>Custom typed web tools or <code>aws_agentcore_gateway</code> OpenAPI 3.1</td>
+          </tr>
+          <tr>
+            <td>Session event tool loop</td>
+            <td class="yes"><code>SessionToolRunner</code> / <code>.toolRunner()</code></td>
+            <td class="no"><code>BedrockEvents</code> exposes only <code>list()</code>, <code>send()</code>, <code>stream()</code></td>
+            <td><code>BedrockSessionToolBridge</code> + <code>streamDispatches()</code> generator</td>
+          </tr>
+          <tr>
+            <td>Model identifier format</td>
+            <td>Bare model ID (e.g. <code>claude-sonnet-4-6</code>)</td>
+            <td class="warn">Geography-prefixed inference profile ID (<code>us.</code>/<code>eu.</code>/<code>global.</code>)</td>
+            <td>Pin <code>us.anthropic.claude-sonnet-4-6-v1:0</code> + IAM profile ARN</td>
+          </tr>
+          <tr>
+            <td>Document &amp; Image inputs</td>
+            <td class="yes">Base64, text, URL, or <code>file_id</code></td>
+            <td class="no">Base64 / text only (no URL or <code>file_id</code>)</td>
+            <td>Fetch externally via SSRF-shielded Markdown tool</td>
+          </tr>
+          <tr>
+            <td>Session spend ceiling</td>
+            <td>Account / API-key billing limits</td>
+            <td class="warn"><code>budget.max_list_cost.amount</code> in minor USD strings (<code>"500"</code> = $5)</td>
+            <td><code>createBedrockSessionSafe()</code> fail-closed on region HTTP 400 + local cap</td>
+          </tr>
+          <tr>
+            <td>Sandbox cold starts &amp; S3 mounts</td>
+            <td>Managed Anthropic sandbox</td>
+            <td class="warn">HTTP 503 <code>StorageNotReadyError</code> + separate S3 runtime role</td>
+            <td>Exponential backoff + jitter + ABAC <code>${aws:PrincipalTag/session_id}</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>2. Gap #1 — Why <code>web_fetch</code> and <code>web_search</code> Return HTTP 400 on Bedrock</h2>
+    <p>Many teams hit an opaque <code>400 Bad Request</code> on their very first <code>bedrock.beta.agents.create()</code> call because they carried over a defensive config explicitly setting <code>web_fetch: { enabled: false }</code>. The official TypeScript declaration in <code>@anthropic-ai/sdk/resources/beta/bedrock/agents/agents.d.ts</code> documents the exact server contract:</p>
+
+    <blockquote>
+      <strong><code>BetaManagedAgentsBedrockAgentToolParams</code> (verbatim SDK declaration):</strong><br />
+      "Amazon Bedrock does not support the <code>web_fetch</code> and <code>web_search</code> tools, so <code>agent_toolset_20260401</code> holds only <code>bash</code>, <code>read</code>, <code>write</code>, <code>edit</code>, <code>glob</code> and <code>grep</code>. A request fails with a 400 error if a <code>configs</code> entry of an <code>agent_toolset_20260401</code> tool names <code>web_fetch</code> or <code>web_search</code>, even with <code>enabled: false</code>."
+    </blockquote>
+
+    <p>Compounding that gap, <code>BetaManagedAgentsBedrockDocumentBlock</code> and <code>BetaManagedAgentsBedrockImageBlock</code> in <code>events.d.ts</code> explicitly forbid URL and <code>file_id</code> sources on Bedrock (base64 PDF/image or inline text only). Out of the box, your Bedrock Managed Agent cannot read documentation pages, audit SaaS pricing tables, inspect GitHub organizations, or query external REST endpoints.</p>
+
+    <p>There are two clean AWS-native ways to restore full web intelligence without giving the sandbox unrestricted egress:</p>
+    <ol>
+      <li><strong>Client-Side Typed Custom Tools (<code>BedrockSessionToolBridge</code>):</strong> Register strict JSON-Schema <code>custom</code> tools (for example <code>web_read_markdown</code> and <code>web_agent_search</code>) alongside <code>{ type: 'agent_toolset_20260401' }</code> (with zero mention of <code>web_fetch</code>/<code>web_search</code>). Your TypeScript runtime handles <code>agent.custom_tool_use</code> events outside the sandbox, enforces SSRF + paid-call budgets, and posts clean Markdown results back.</li>
+      <li><strong>Managed MCP via Amazon Bedrock AgentCore Gateway (<code>aws_agentcore_gateway</code>):</strong> Import an OpenAPI 3.1 target specification into AgentCore Gateway and attach <code>{ type: 'aws_agentcore_gateway', name, gateway_arn }</code> plus an <code>mcp_toolset</code> to the agent — offloading tool auth and execution to AWS while keeping the same REST endpoints.</li>
+    </ol>
+
+    <h2>3. Gap #2 — Building <code>BedrockSessionToolBridge</code> to Replace the Missing <code>.toolRunner()</code></h2>
+    <p>In <code>@anthropic-ai/bedrock-sdk@1.2.0</code>, <code>BedrockEvents</code> exposes only <code>list()</code>, <code>send()</code>, and <code>stream()</code>. To run custom tools reliably across single-agent and multi-agent coordinator sessions, your bridge must manage five invariants simultaneously:</p>
+    <ul>
+      <li><strong>Deduplication by <code>event.id</code>:</strong> Child coordinator thread events can surface across reconnects or streams; tracking <code>seenToolUseIds</code> prevents double-executing paid tools.</li>
+      <li><strong>Keeping the SSE stream open on <code>requires_action</code>:</strong> When <code>session.status_idle</code> arrives with <code>stop_reason.type === 'requires_action'</code>, the session is paused waiting for your <code>user.custom_tool_result</code> events — do <em>not</em> break the loop until a terminal idle reason (<code>end_turn</code>, <code>session.status_terminated</code>, or <code>session.deleted</code>) arrives.</li>
+      <li><strong>Zero internal SDK imports:</strong> Importing <code>RequestOptions</code> from <code>@anthropic-ai/sdk/internal/request-options</code> breaks under strict Node ESM <code>exports</code> maps. Derive it cleanly from the public method signature:</li>
+    </ul>
+
+<pre><code>import type AnthropicBedrock from '@anthropic-ai/bedrock-sdk';
+
+// Safe across Node 22 ESM strict package exports — zero internal path imports
+export type BedrockRequestOptions = NonNullable&lt;
+  Parameters&lt;AnthropicBedrock['beta']['sessions']['events']['stream']&gt;[2]
+&gt;;</code></pre>
+
+    <ul>
+      <li><strong>Fail-closed session budget creation (<code>createBedrockSessionSafe</code>):</strong> Bedrock expresses session spend caps as minor-unit USD strings (<code>{ type: 'limit', max_list_cost: { amount: '500', currency: 'USD' } }</code> = $5.00). If a region rejects <code>budget</code> with HTTP 400, <em>never</em> silently drop the cap — throw a typed <code>BedrockBudgetUnsupportedError</code> unless the caller explicitly opts in via <code>allowUncappedFallback: true</code>.</li>
+      <li><strong>Bounded error forwarding:</strong> Catch per-tool exceptions, truncate output to <code>&lt;= 30,000</code> characters (matching <code>@anthropic-ai/sdk@1.16.0</code>), and return <code>{ type: 'user.custom_tool_result', custom_tool_use_id: event.id, is_error: true, content: [...] }</code> so Claude can recover instead of stalling the session.</li>
+    </ul>
+
+<pre><code>// Core event-loop pattern inside BedrockSessionToolBridge.run()
+const stream = await withStorageNotReadyRetry(
+  () =&gt; this.client.beta.sessions.events.stream(sessionId, this.streamParams, {
+    ...this.requestOptions,
+    signal: combinedSignal,
+  }),
+  { ...this.retryOptions, signal: combinedSignal },
+);
+
+for await (const event of stream) {
+  if (combinedSignal.aborted) break;
+
+  if (event.type === 'agent.custom_tool_use') {
+    if (seenToolUseIds.has(event.id)) continue;
+    seenToolUseIds.add(event.id);
+
+    const task = this.handleCustomToolUse(sessionId, event, combinedSignal);
+    inFlight.add(task);
+    void task.finally(() =&gt; inFlight.delete(task));
+    continue;
+  }
+
+  if (event.type === 'session.status_idle') {
+    const idleReason = event.stop_reason?.type ?? 'idle';
+    if (idleReason === 'requires_action') continue; // Wait for in-flight tool results
+    stopReason = idleReason;
+    break;
+  }
+}</code></pre>
+
+    <h2>4. Preventing Deadlocks &amp; Thundering Herds in Multi-Agent Coordinators (<code>AsyncLocalStorage</code> Semaphores)</h2>
+    <p>Bedrock Managed Agents natively support <code>multiagent: { type: 'coordinator', agents: [...] }</code> topologies that spawn up to 20 specialist sub-threads. Without concurrency control, a coordinator can fire 15 parallel custom tool calls in one burst — tripping upstream API rate limits or burning paid credits.</p>
+
+    <p>During our OWASP ASVS security review, we caught two subtle concurrency bugs that bite almost every hand-rolled TypeScript semaphore:</p>
+    <ol>
+      <li><strong>Reentrancy self-deadlock when sharing a semaphore:</strong> Suppose your <code>BedrockSessionToolBridge</code> calls <code>concurrency.runTwoLevel('edge-api', ...)</code> (which acquires <code>sessionSemaphore</code> then <code>edgeApiSemaphore</code>), and the underlying <code>EdgeWebIntelClient</code> also guards direct calls using the same <code>edgeApiSemaphore</code>. When <code>edgeApiMaxConcurrency === 1</code> (or when all slots are held by outer callers), the inner client attempts to acquire a second slot on the semaphore its own call chain already holds — causing a <strong>deterministic deadlock</strong>.</li>
+      <li><strong>Queue overshoot on release:</strong> If <code>release()</code> decrements <code>this.active--</code> and then wakes <code>next.resolve()</code> on the microtask queue, a brand-new caller arriving synchronously before the waiter resumes sees <code>active &lt; limit</code> and steals a slot — silently exceeding <code>maxConcurrentCalls</code>.</li>
+    </ol>
+
+    <p>The clean Node.js 22 solution pairs <code>AsyncLocalStorage&lt;ReadonlySet&lt;AsyncSemaphore&gt;&gt;</code> with <strong>atomic slot handoff</strong> inside <code>createReleaser()</code>:</p>
+
+<pre><code>import { AsyncLocalStorage } from 'node:async_hooks';
+
+const heldSemaphores = new AsyncLocalStorage&lt;ReadonlySet&lt;AsyncSemaphore&gt;&gt;();
+
+export class AsyncSemaphore {
+  readonly limit: number | null;
+  private active = 0;
+  private readonly queue: Array&lt;{ resolve: () =&gt; void; reject: (err: unknown) =&gt; void }&gt; = [];
+
+  constructor(limit: number | null) {
+    if (limit !== null &amp;&amp; (!Number.isInteger(limit) || limit &lt; 1)) {
+      throw new RangeError(`maxConcurrentCalls must be an integer &gt;= 1 or null (got ${String(limit)})`);
+    }
+    this.limit = limit;
+  }
+
+  async run&lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, signal?: AbortSignal | null): Promise&lt;T&gt; {
+    if (signal?.aborted) throw signal.reason ?? new Error('Operation aborted');
+
+    // Reentrancy guard: if this async chain already holds this semaphore, pass through safely
+    const currentHeld = heldSemaphores.getStore();
+    if (currentHeld?.has(this)) {
+      return await fn();
+    }
+
+    const release = await this.acquire(signal);
+    const nextHeld = new Set(currentHeld);
+    nextHeld.add(this);
+    try {
+      return await heldSemaphores.run(nextHeld, fn);
+    } finally {
+      release();
+    }
+  }
+
+  private createReleaser(): () =&gt; void {
+    let released = false;
+    return () =&gt; {
+      if (released) return;
+      released = true;
+      const next = this.queue.shift();
+      if (next) {
+        // Atomic handoff: `this.active` stays constant so concurrent arrivals cannot overshoot `limit`
+        next.resolve();
+      } else {
+        this.active--;
+      }
+    };
+  }
+}</code></pre>
+
+    <p>Pair this with a shared fail-closed <code>PaidToolCallBudget</code> (<code>MAX_PAID_TOOL_CALLS_PER_SESSION=25</code> by default in <code>fromEnv()</code>, opt-out only via explicit <code>budget: null</code>). Always call <code>budget.consume()</code> <strong>inside</strong> the semaphore <em>after</em> SSRF validation and <code>signal.aborted</code> checks — so blocked SSRF attempts or cancelled requests never leak paid budget units.</p>
+
+    <h2>5. Surviving Sandbox Cold Starts (<code>503</code>), Untrusted URLs (SSRF IPv6), &amp; IAM ABAC</h2>
+
+    <h3>A. Retrying Real <code>503 StorageNotReadyError</code> Responses</h3>
+    <p>When a Bedrock Managed Agents sandbox provisions or mounts S3 storage on cold start, <code>sessions.create()</code>, <code>events.stream()</code>, and <code>events.send()</code> can return HTTP 503 with <code>error_code: "storage_not_ready"</code>. The SDK instantiates <code>StorageNotReadyError</code> from <code>@anthropic-ai/sdk/resources/shared</code>. Wrap every session and event call in an <code>AbortSignal</code>-aware retry loop that respects both exponential backoff + jitter and upstream <code>Retry-After</code> headers:</p>
+
+<pre><code>import { StorageNotReadyError } from '@anthropic-ai/sdk/resources/shared';
+
+export function isStorageNotReadyError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  if (error instanceof StorageNotReadyError) return true;
+  const e = error as { status?: number; details?: { error_code?: string }; message?: string };
+  return e.status === 503 &amp;&amp; (
+    e.details?.error_code === 'storage_not_ready' ||
+    Boolean(e.message?.includes('storage_not_ready'))
+  );
+}</code></pre>
+
+    <h3>B. Full IPv4 + IPv6 SIIT / NAT64 / Teredo SSRF Shield</h3>
+    <p>Whenever a Bedrock agent passes a model-generated URL into a custom web tool, treat it as untrusted input. A naive regex checking for <code>127.0.0.1</code> and <code>169.254.169.254</code> (AWS EC2/ECS IMDS) is trivially bypassed using decimal IP literals (<code>2130706433</code>), octal notation (<code>0177.0.0.1</code>), DNS rebinding, or IPv6 translation prefixes.</p>
+
+    <p>Our fail-closed SSRF Shield (<code>verifyDns: true</code> by default in <code>fromEnv()</code>) runs pre-flight syntax checks, resolves all <code>A</code>/<code>AAAA</code> records via <code>dns.lookup(host, { all: true, verbatim: true })</code>, and expands every IPv6 address into 8 canonical 16-bit groups to explicitly block:</p>
+    <ul>
+      <li><strong>IPv4 private/reserved blocks:</strong> <code>0.0.0.0/8</code>, RFC1918 (<code>10/8</code>, <code>172.16/12</code>, <code>192.168/16</code>), CGNAT (<code>100.64/10</code>), loopback (<code>127/8</code>), AWS IMDS link-local (<code>169.254/16</code>), multicast/broadcast (<code>&gt;= 224</code>).</li>
+      <li><strong>IPv6 native &amp; translation bypasses:</strong> loopback (<code>::1</code>), unspecified (<code>::</code>), ULA (<code>fc00::/7</code>), link-local (<code>fe80::/10</code>), IPv4-mapped (<code>::ffff:0:0/96</code>), <strong>RFC 2765/6890 SIIT IPv4-translated (<code>::ffff:0:0:0/96</code>)</strong>, <strong>RFC 8215 Local-Use NAT64 (<code>64:ff9b:1::/48</code>)</strong>, <strong>RFC 6052 Well-Known NAT64 (<code>64:ff9b::/96</code>)</strong>, <strong>RFC 4380 Teredo (<code>2001:0000::/32</code>)</strong>, and <strong>6to4 (<code>2002::/16</code>)</strong>.</li>
+      <li><strong>Execution ceilings:</strong> strict <code>&lt;= 30,000</code>-character payload truncation plus <code>AbortSignal.any</code> timeouts (<code>30s</code> sub-second Edge API / <code>120s</code> batch Apify Actors / hard cap <code>&lt; 300s</code>).</li>
+    </ul>
+
+    <h3>C. IAM Least-Privilege &amp; ABAC Session Isolation</h3>
+    <p>One of the most frequent AWS security mistakes with Bedrock Managed Agents is granting wildcard <code>bedrock:*</code> and <code>s3:*</code> on a single role. Per the Bedrock v1.2.0 architecture, <strong>always separate two distinct IAM roles</strong>:</p>
+    <ol>
+      <li><strong><code>execution_identity</code> role (passed to <code>agents.create</code> / <code>sessions.create</code>):</strong> Trust policy locked with <code>aws:SourceAccount</code> + <code>aws:SourceArn</code> (<code>agent/*</code> and <code>session/*</code>). Permissions pinned solely to your explicit inference profile ARN and its US cross-region foundation model ARNs (<code>us-east-1</code>, <code>us-east-2</code>, <code>us-west-2</code> for <code>claude-sonnet-4-6-v1:0</code>) plus scoped <code>bedrock-agentcore:InvokeGateway</code>.</li>
+      <li><strong>AgentCore Runtime S3 Sandbox role (referenced by <code>environment_id</code>):</strong> Uses Attribute-Based Access Control (ABAC) via <code>${aws:PrincipalTag/session_id}</code> so concurrent sessions cannot read or overwrite another tenant's workspace, enforces <code>s3:ResourceAccount</code> and <code>aws:SecureTransport: true</code>, and intentionally <strong>omits <code>s3:DeleteObject</code></strong> so an agent cannot wipe audit artifacts:</li>
+    </ol>
+
+<pre><code>{
+  "Sid": "ReadWriteOutputsPrefixNoDelete",
+  "Effect": "Allow",
+  "Action": ["s3:GetObject", "s3:PutObject"],
+  "Resource": "arn:aws:s3:::YOUR_AGENT_BUCKET/agent-outputs/${aws:PrincipalTag/session_id}/*",
+  "Condition": {
+    "StringEquals": { "s3:ResourceAccount": "123456789012" },
+    "Bool": { "aws:SecureTransport": "true" }
+  }
+}</code></pre>
+
+    <h2>6. Wire-Level Contract Testing at $0.00 AWS Cost (And the SDK SSE <code>event:</code> Trap)</h2>
+    <p>You should never need live AWS Bedrock spend just to verify your tool bridge, concurrency caps, 503 retries, and SSRF guardrails in CI. Because <code>AnthropicBedrock</code> accepts a custom <code>baseURL</code>, you can test the <strong>real SDK client</strong> end-to-end against a deterministic local Node.js HTTP/SSE contract server:</p>
+
+<pre><code>const bedrock = new AnthropicBedrock({
+  baseURL: `http://127.0.0.1:${mockPort}`,
+  apiKey: 'local-contract-test-key',
+  awsRegion: 'us-east-1',
+});</code></pre>
+
+    <p><strong>Crucial SDK Gotcha:</strong> When building a local SSE mock server for <code>@anthropic-ai/bedrock-sdk@1.2.0</code>, every frame <em>must</em> include an explicit <code>event:</code> line before <code>data:</code>. Inspecting <code>@anthropic-ai/sdk/core/streaming.mjs</code> shows that frames where <code>sse.event === null</code> are silently discarded rather than yielded:</p>
+
+<pre><code>// REQUIRED: always emit both `event:` and `data:` lines in SSE contract mocks
+res.write(`event: agent.custom_tool_use\n`);
+res.write(`data: ${JSON.stringify(toolUseEvent)}\n\n`);</code></pre>
+
+    <p>Using this pattern, our full test harness runs <strong>67/67 Vitest assertions + 3/3 mutation proofs</strong> with <code>tsc --noEmit</code> (<code>0</code> errors, <code>0 @ts-ignore</code>) at <strong>$0.00 AWS spend</strong>. Once CI is green, live AWS verification (IAM role assumption, AgentCore Runtime V2 ARN, S3 mounts, and live Claude Sonnet 4.6 inference) takes under 60 seconds via <code>npm run smoke:bedrock</code> inside your AWS staging account.</p>
+
+    <h2>7. Start Free (MIT) or Deploy the Full 15-Tool Enterprise Kit</h2>
+    <p>Everything in this architecture is available as an auditable MIT-licensed TypeScript starter bridge you can run locally in 2 minutes, or as a complete commercial production kit with all 15 web/B2B tools, dual-mode SDK wrappers, and AWS Enterprise IAM/AgentCore templates.</p>
+
+    <div class="cta-box">
+      <h3>Ship Production Bedrock Claude Managed Agents on Day 1</h3>
+      <p>Clone the free MIT <code>BedrockSessionToolBridge</code> (2 SSRF-shielded web tools + 503 backoff) to verify the wire contract at $0.00, or grab the Commercial PRO Kit ($49 one-time) with 15 Edge/Apify tools, DNS-verified IPv6 SSRF Shield, paid-call budget caps, and AWS Enterprise IAM/AgentCore pack.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit" target="_blank" rel="noopener">Get Bedrock PRO Kit — $49 →</a>
+        <a class="btn btn-secondary" href="https://github.com/danlopes18-ctrl/bedrock-managed-agents-bridge-lite" target="_blank" rel="noopener">Free MIT Bridge (GitHub)</a>
+        <a class="btn btn-secondary" href="https://api.market/store/danlopes18/edge-web-intel-api" target="_blank" rel="noopener">Edge Web Intel API (7 Tools)</a>
+        <a class="btn btn-secondary" href="https://apify.com/danlopes18" target="_blank" rel="noopener">8 Apify Batch Actors</a>
+        <a class="btn btn-secondary" href="../index.html">Full AI DevTools Storefront</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    © 2026 Daniel Lopes · <a href="../index.html">Storefront</a> · <a href="https://danlopes3.gumroad.com/l/bedrock-managed-agents-kit" target="_blank" rel="noopener">Bedrock PRO Kit ($49)</a> · <a href="https://github.com/danlopes18-ctrl/bedrock-managed-agents-bridge-lite" target="_blank" rel="noopener">MIT Bridge</a> · <a href="https://api.market/store/danlopes18/edge-web-intel-api" target="_blank" rel="noopener">API.market</a> · <a href="https://apify.com/danlopes18" target="_blank" rel="noopener">Apify Store</a> · <a href="https://github.com/danlopes18-ctrl" target="_blank" rel="noopener">GitHub</a> · <a href="https://x.com/danlopesdev" target="_blank" rel="noopener">X (@danlopesdev)</a>
+  </footer>
+</body>
+</html>
