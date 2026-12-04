@@ -2,13 +2,18 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://danlopes18-ctrl.github.io/</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://danlopes18-ctrl.github.io/kronos-zero-1/</loc>
     <lastmod>2026-11-28</lastmod>
     <priority>0.98</priority>
+  </url>
+  <url>
+    <loc>https://danlopes18-ctrl.github.io/guides/post-quantum-tls-cbom-node24-guide.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.97</priority>
   </url>
   <url>
     <loc>https://danlopes18-ctrl.github.io/guides/bedrock-claude-managed-agents-typescript-bridge-guide.html</loc>
