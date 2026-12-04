@@ -37,6 +37,7 @@
 - [AI Web Intelligence, Agent Search & B2B Enrichment API](https://api.market/store/danlopes18/edge-web-intel-api): 7 sub-second zero-browser REST endpoints (15 GET/POST routes: `/v1/agent-readiness`, `/v1/agent-search`, `/v1/audit`, `/v1/markdown`, `/v1/github-org`, `/v1/rss`, `/v1/b2b-contacts`) with built-in SSRF shield and OpenAPI 3.0.3 spec (`https://edge-web-intel-api.danlopes18.workers.dev/openapi.json`, Free tier + $19 / $49 / $149/mo). Source: https://github.com/danlopes18-ctrl/edge-web-intel-api
 
 ## Fixed-Price Engineering Services (6 Upwork Project Catalog + 4 Fiverr Gigs)
+- Post-Quantum (PQC) TLS Readiness Audit, CycloneDX 1.7 CBOM & Hybrid Migration ($295 / $595 / $1,150): [Upwork](https://www.upwork.com/services/product/2128790165172408255)
 - Amazon Bedrock Claude Managed Agents TypeScript Bridge, Web Tools & IAM ABAC ($295 / $545 / $950): [Upwork](https://www.upwork.com/services/product/2128133857273121485)
 - Cloudflare Search for Agents, Markdown Negotiation & WAF Overage Caps ($195 / $345 / $650): [Upwork](https://www.upwork.com/services/product/2126315645367405668) | [Fiverr](https://www.fiverr.com/s/lrvxVKg)
 - Cinematic AI Commercial Videos & Product Launch Ads ($120 / $245 / $450): [Upwork](https://www.upwork.com/services/product/2126324410133406174)
